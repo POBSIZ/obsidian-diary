@@ -7,18 +7,18 @@ export class ExternalEventModal {
 	constructor(app, options) { this.app = app; this.options = options; modals.push(this); }
 	open() { this.opened = true; }
 }`,
+	"recurrence-occurrence-modal": `export const recurrenceModals = [];
+export class RecurrenceOccurrenceModal {
+	constructor(app, options) { this.app = app; this.options = options; recurrenceModals.push(this); }
+	open() { this.opened = true; }
+}`,
 	"i18n": "export const t = (key) => key;",
 	"external-calendars": `export const nameCalls = [];
 export function getExternalCalendarName(settings, id) {
 	nameCalls.push({ settings, id });
 	return settings.externalCalendars.find((calendar) => calendar.id === id)?.name ?? "Calendar";
 }`,
-	"recurrence": `export const materializations = [];
-export const isRecurrenceVirtualEvent = (event) => Boolean(event.recurrenceSourcePath);
-export async function createRecurrenceOccurrenceFile(options) {
-	materializations.push(options);
-	return { path: options.sourcePath + ":" + options.occurrenceDate };
-}`,
+	"recurrence": `export const isRecurrenceVirtualEvent = (event) => Boolean(event.recurrenceSourcePath);`,
 	"file-utils": `export const scans = [];
 export function getPlannerMarkdownFiles(app, folder, scope) {
 	scans.push({ app, folder, scope });
@@ -29,7 +29,7 @@ const result = await build({
 	stdin: {
 		contents: `export { openPlannerEventModal } from "./src/views/planner-event-actions.ts";
 export { modals } from "./src/views/external-event-modal";
-export { materializations } from "./src/utils/recurrence";
+export { recurrenceModals } from "./src/views/recurrence-occurrence-modal";
 export { scans } from "./src/views/yearly-planner/file-utils";
 export { nameCalls } from "./src/utils/external-calendars";`,
 		resolveDir: process.cwd(), loader: "ts",
@@ -38,7 +38,7 @@ export { nameCalls } from "./src/utils/external-calendars";`,
 	plugins: [{
 		name: "planner-action-test-host",
 		setup(builder) {
-			builder.onResolve({ filter: /(?:external-event-modal|i18n|external-calendars|recurrence|file-utils)$/ }, (args) => {
+			builder.onResolve({ filter: /(?:external-event-modal|recurrence-occurrence-modal|i18n|external-calendars|recurrence|file-utils)$/ }, (args) => {
 				const name = args.path.split("/").pop();
 				return { path: name, namespace: "test-host" };
 			});
@@ -56,7 +56,7 @@ function deferred() {
 
 function fixture(settings = {}) {
 	actions.modals.length = 0;
-	actions.materializations.length = 0;
+	actions.recurrenceModals.length = 0;
 	actions.scans.length = 0;
 	actions.nameCalls.length = 0;
 	const app = { files: [{ path: "Planner/source.md" }, { path: "Elsewhere/note.md" }] };
@@ -75,7 +75,7 @@ function fixture(settings = {}) {
 	};
 	function open(event) {
 		actions.openPlannerEventModal(app, plugin, leaf, event, () => events.push(["render"]));
-		const modal = actions.modals.at(-1);
+		const modal = event.recurrenceSourcePath ? actions.recurrenceModals.at(-1) : actions.modals.at(-1);
 		assert.equal(modal.app, app);
 		assert.equal(modal.opened, true);
 		assert.equal(modal.options.event, event, "event identity and source timestamps are retained");
@@ -93,7 +93,7 @@ const recurrence = { ...external, recurrenceSourcePath: "Plans/source.md", recur
 	assert.equal(options.calendarName, "Work calendar");
 	assert.equal(options.folder, "Plans");
 	assert.equal(options.locale, "ko");
-	assert.equal(options.createFile, undefined, "external notes retain ExternalEventModal's existing creation path");
+	assert.equal(options.createFile, undefined, "planner routing lets the external adapter own preparation and creation");
 	assert.equal(options.readOnlyHint, undefined);
 	assert.equal(options.createSuccessMessage, undefined);
 	assert.deepEqual(actions.scans, [], "opening an external event must not scan planner notes");
@@ -103,28 +103,22 @@ const recurrence = { ...external, recurrenceSourcePath: "Plans/source.md", recur
 	const file = { path: "Plans/created.md" };
 	await options.onCreated(file);
 	assert.deepEqual(host.events.slice(2), [["open", host.leaf, file], ["render"]]);
-	assert.deepEqual(actions.materializations, [], "external callbacks must not create recurrence occurrences");
+	assert.deepEqual(actions.recurrenceModals, [], "external details use the external adapter before the shared editor");
 }
 
 for (const scope of ["vault", "plannerFolder"]) {
 	const host = fixture({ plannerFileScope: scope });
 	const options = host.open(recurrence);
-	assert.deepEqual(actions.scans, [{ app: host.app, folder: "Plans", scope }]);
-	assert.equal(options.calendarName, "recurrence.virtualSource");
-	assert.equal(options.readOnlyHint, "recurrence.virtualHint");
-	assert.equal(options.createSuccessMessage, "recurrence.createSuccess");
+	assert.deepEqual(actions.scans, [], "recurrence notes are scanned only when the modal asks for them");
+	assert.deepEqual(actions.modals, [], "recurrences open the editable occurrence modal");
 	assert.equal(options.onRefresh, undefined, "virtual occurrences cannot refresh an external feed");
 	assert.deepEqual(actions.nameCalls, []);
-	assert.deepEqual(actions.materializations, [], "opening a recurrence modal must not create a note");
-	const scanSnapshot = host.app.files;
-	host.app.files = [];
-	const file = await options.createFile();
-	assert.deepEqual(actions.materializations, [{
-		app: host.app,
-		sourcePath: "Plans/source.md",
-		occurrenceDate: "2026-11-14",
-		plannerFiles: scanSnapshot,
-	}], "creation retains the scoped file snapshot captured when opening the modal");
+	assert.equal(options.getPlannerFiles(), host.app.files);
+	assert.deepEqual(actions.scans, [{ app: host.app, folder: "Plans", scope }]);
+	const latestFiles = [{ path: "Plans/new-occurrence.md" }];
+	host.app.files = latestFiles;
+	assert.equal(options.getPlannerFiles(), latestFiles, "saving gets a fresh scoped snapshot after the draft was opened");
+	const file = { path: "Plans/created.md" };
 	await options.onCreated(file);
 	assert.deepEqual(host.events, [["open", host.leaf, file], ["render"]]);
 }
@@ -132,19 +126,21 @@ for (const scope of ["vault", "plannerFolder"]) {
 {
 	const host = fixture({ plannerFolder: "", plannerFileScope: undefined, locale: undefined });
 	const options = host.open(recurrence);
-	assert.equal(options.folder, "Planner");
-	assert.equal(options.locale, "en");
+	options.getPlannerFiles();
 	assert.deepEqual(actions.scans, [{ app: host.app, folder: "Planner", scope: "vault" }]);
+	const externalOptions = host.open(external);
+	assert.equal(externalOptions.folder, "Planner");
+	assert.equal(externalOptions.locale, "en");
 }
 
-{
+for (const event of [external, recurrence]) {
 	const host = fixture();
 	const wait = deferred();
 	host.plugin.openPlannerFile = async (...args) => {
 		host.events.push(["open", ...args]);
 		await wait.promise;
 	};
-	const options = host.open(external);
+	const options = host.open(event);
 	const file = { path: "Plans/awaited.md" };
 	const created = options.onCreated(file);
 	assert.deepEqual(host.events, [["open", host.leaf, file]], "render must wait for note routing to finish");
@@ -168,12 +164,12 @@ for (const outcome of [true, false]) {
 	assert.deepEqual(host.events.at(-1), ["render"]);
 }
 
-for (const callback of ["onCreated", "onRefresh"]) {
+for (const [event, callback] of [[external, "onCreated"], [recurrence, "onCreated"], [external, "onRefresh"]]) {
 	const host = fixture();
 	const failure = new Error("original action failure");
 	host.plugin.openPlannerFile = async () => { throw failure; };
 	host.plugin.refreshExternalCalendar = async () => { throw failure; };
-	const options = host.open(external);
+	const options = host.open(event);
 	await assert.rejects(options[callback]({ path: "Plans/failure.md" }), (error) => error === failure);
 	assert.deepEqual(host.events, [], "failed actions retain their existing no-render behavior");
 }

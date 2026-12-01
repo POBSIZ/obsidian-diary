@@ -12,7 +12,8 @@ import {
 	getExternalEventTimeLabel,
 	type ExternalCalendarEvent,
 } from "../utils/external-calendars";
-import { createExternalEventFile } from "./yearly-planner/file-operations";
+import { prepareExternalEventNote, createExternalEventNote } from "../utils/external-event-note";
+import { PlannerNoteCreationModal } from "./planner-note-creation-modal";
 
 export interface ExternalEventModalOptions {
 	event: ExternalCalendarEvent;
@@ -21,9 +22,6 @@ export interface ExternalEventModalOptions {
 	locale: string;
 	onCreated: (file: TFile) => void | Promise<void>;
 	onRefresh?: () => boolean | void | Promise<boolean | void>;
-	createFile?: () => Promise<TFile>;
-	readOnlyHint?: string;
-	createSuccessMessage?: string;
 }
 
 export class ExternalEventModal extends Modal {
@@ -53,7 +51,7 @@ export class ExternalEventModal extends Modal {
 		titleBlock.createEl("h2", { text: event.title });
 		this.contentEl.createDiv({
 			cls: "yearly-planner-create-file-hint planner-external-event-readonly-hint",
-			text: this.options.readOnlyHint ?? t("externalEvent.readOnlyHint"),
+			text: t("externalEvent.readOnlyHint"),
 		});
 
 		const details = this.contentEl.createDiv({
@@ -90,7 +88,7 @@ export class ExternalEventModal extends Modal {
 			t("externalEvent.createMarkdown"),
 			{ cta: true },
 		);
-		createBtn.onclick = () => void this.createMarkdownNote(createBtn);
+		createBtn.onclick = () => this.openNoteCreation();
 		if (this.options.onRefresh) {
 			const refreshBtn = this.createActionButton(
 				actions,
@@ -163,37 +161,24 @@ export class ExternalEventModal extends Modal {
 		});
 	}
 
-	private async createMarkdownNote(button: HTMLButtonElement): Promise<void> {
-		this.setButtonBusy(button, true);
-		try {
-			const file = this.options.createFile
-				? await this.options.createFile()
-				: await createExternalEventFile(
-						this.app,
-						this.options.folder,
-						this.options.event,
-						this.options.calendarName,
-						this.options.locale,
-					);
-			await this.options.onCreated(file);
-			new Notice(
-				this.options.createSuccessMessage ?? t("externalEvent.createSuccess"),
-			);
-			this.close();
-		} catch (error) {
-			const message =
-				error instanceof Error
-					? error.message
-					: t("modal.failedToCreateFile");
-			new Notice(
-				t("externalEvent.createFailed", {
-					message,
-				}),
-			);
-		} finally {
-			this.setButtonBusy(button, false);
-		}
+	private openNoteCreation(): void {
+		const { event, calendarName, folder, locale, onCreated } = this.options;
+		const args = { app: this.app, event, calendarName, folder, locale };
+		this.close();
+		new PlannerNoteCreationModal(this.app, {
+			title: t("externalEvent.createTitle"), hint: t("externalEvent.createHint"),
+			context: [
+				{ label: t("externalEvent.calendar"), value: calendarName },
+				{ label: t("externalEvent.date"), value: getExternalEventDateRangeLabel(event) },
+			],
+			prepareDraft: () => prepareExternalEventNote(args),
+			createFile: (draft) => createExternalEventNote({ ...args, draft }),
+			onCreated, successMessage: t("externalEvent.createSuccess"),
+			onCancel: () => new ExternalEventModal(this.app, this.options).open(),
+		}).open();
 	}
+
+	onClose(): void { this.contentEl.empty(); }
 
 	private async refreshCalendar(button: HTMLButtonElement): Promise<void> {
 		if (!this.options.onRefresh) return;

@@ -14,7 +14,9 @@ const result = await build({
 		setup(builder) {
 			builder.onResolve({ filter: /^obsidian$/ }, () => ({ path: "obsidian", namespace: "test-host" }));
 			builder.onLoad({ filter: /.*/, namespace: "test-host" }, () => ({
-				contents: `export class Plugin {}
+				contents: `import { load as parseYaml, dump as stringifyYaml } from "js-yaml";
+export { parseYaml, stringifyYaml };
+export class Plugin {}
 export class ItemView {}
 export class Modal {}
 export class SuggestModal {}
@@ -29,7 +31,7 @@ export class App {}
 export const Platform = { isMobile: false };
 export const MarkdownRenderer = {};
 export function setIcon() {}
-export function requestUrl() { throw new Error("Unexpected network request"); }`, loader: "js",
+export function requestUrl() { throw new Error("Unexpected network request"); }`, loader: "js", resolveDir: process.cwd(),
 			}));
 		},
 	}],

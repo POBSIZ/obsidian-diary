@@ -9,7 +9,7 @@ Documentation complète : [English](https://github.com/POBSIZ/obsidian-diary/blo
 | Élément | Valeur |
 | --- | --- |
 | ID du plugin | `diary` |
-| Version actuelle | `1.26.2` |
+| Version actuelle | `1.27.0` |
 | Version minimale d’Obsidian | `1.7.2` |
 | Plateformes | Bureau / mobile (`isDesktopOnly: false`) |
 | Langue par défaut | `en` |
@@ -17,6 +17,7 @@ Documentation complète : [English](https://github.com/POBSIZ/obsidian-diary/blo
 
 ## Nouveautés
 
+- `1.27.0`: Permet de modifier les notes issues d’événements récurrents ou de calendriers externes avant leur création, avec les mêmes champs que les options de fichier. Les notes récurrentes copient le contenu et les propriétés personnalisées de la source.
 - `1.26.2`: Supprime une assertion TypeScript inutile signalée par la revue du code de Community ; le comportement à l’exécution reste inchangé.
 - `1.26.1`: Optimise les vues du planificateur, les rappels et le calcul des événements récurrents, et réduit les traitements inutiles lors de l’enregistrement des paramètres.
 - `1.26.0`: Ajoute un fuseau d’affichage pour les calendriers externes, celui de l’appareil par défaut. Les dates, les détails et les horaires utilisent le même fuseau, pour que les événements matinaux ne soient plus affichés la veille en UTC.
@@ -313,6 +314,8 @@ Diary enregistre aussi des états uniquement UI : expansion du panneau de plan, 
 Les rappels ne sont pas des notifications système. Tant qu’Obsidian est ouvert, Diary vérifie environ toutes les 15 secondes et affiche une Notice pendant la minute correspondante le jour de l’événement.
 
 Les occurrences sont virtuelles par défaut. Lors de la création d’une note, Diary réutilise une occurrence existante du même `recurrence_id` et n’écrase pas les notes ordinaires ni les autres séries.
+
+Les événements récurrents et ceux des calendriers externes utilisent la même fenêtre de création de note, avec les champs des **Options du fichier**. Vérifiez le titre, les dates, les heures, la couleur, le rappel et l’état de tâche avant de sélectionner **Créer et ouvrir**. Dépliez **Contenu de la note** ou **Propriétés supplémentaires** pour modifier le Markdown ou le YAML copiés. Les notes récurrentes copient le contenu et les propriétés personnalisées de la source ; la réinitialisation des tâches cochées est facultative. L’annulation ne crée aucun fichier. Les modifications s’appliquent uniquement à la nouvelle note ; la note source et le calendrier externe restent inchangés.
 
 ## Règles de nom de fichier
 

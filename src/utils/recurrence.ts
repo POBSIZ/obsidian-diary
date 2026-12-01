@@ -6,13 +6,15 @@ import type {
 import type { ExternalCalendarEvent } from "./external-calendars";
 import { parseRangeBasename } from "./range";
 import { getFileColorSelection, getFileColorValues, getPlannerFileColor } from "./planner-colors";
-import { formatPlannerBasename, isPlannerBasenameForDates, parsePlannerBasename, recognizePlannerBasename } from "./date-formats";
-import { t } from "../i18n";
+import { formatPlannerBasename, parsePlannerBasename, recognizePlannerBasename } from "./date-formats";
 import { getCalendarDateParts, createCalendarDatePartsLookup } from "./recurrence/calendar";
 import { expandSimpleRecurrenceDates } from "./recurrence/calculation";
 import { addDays, daysBetween, isValidDateString } from "./recurrence/date";
 
 export { getCalendarDateParts } from "./recurrence/calendar";
+export { prepareRecurrenceOccurrence, createRecurrenceOccurrenceFile } from "./recurrence/occurrence";
+export type { RecurrenceOccurrenceDraft } from "./recurrence/occurrence";
+export { isRecurrenceManagedProperty, resetRecurrenceChecklist } from "./recurrence/occurrence-content";
 
 export const RECURRENCE_GREGORIAN = "gregorian";
 
@@ -195,8 +197,9 @@ export function isRecurrenceSourceFile(app: App, file: TFile): boolean {
 export function getRecurrenceSourceDefinition(
 	app: App,
 	file: TFile,
+	frontmatter?: Record<string, unknown>,
 ): RecurrenceSourceDefinition | null {
-	const fm = app.metadataCache.getFileCache(file)?.frontmatter;
+	const fm = frontmatter ?? app.metadataCache.getFileCache(file)?.frontmatter;
 	if (!fm || fm.recurrence_role !== "source") return null;
 	if (recognizePlannerBasename(file.basename).status === "ambiguous") return null;
 	const id = toStringValue(fm.recurrence_id);
@@ -407,56 +410,7 @@ export function isRecurrenceVirtualEvent(
 	);
 }
 
-export async function createRecurrenceOccurrenceFile(args: {
-	app: App;
-	sourcePath: string;
-	occurrenceDate: string;
-	plannerFiles: TFile[];
-}): Promise<TFile> {
-	const sourceFile = args.app.vault.getAbstractFileByPath(args.sourcePath);
-	if (!(sourceFile instanceof TFile)) {
-		throw new Error("The repeat source note no longer exists.");
-	}
-	const source = getRecurrenceSourceDefinition(args.app, sourceFile);
-	if (!source) throw new Error("The repeat source is no longer valid.");
-	const matches = expandRecurrenceDates(source, {
-		start: args.occurrenceDate,
-		end: args.occurrenceDate,
-	});
-	if (!matches.includes(args.occurrenceDate)) {
-		throw new Error("This date is no longer part of the repeat series.");
-	}
-
-	const existingOccurrence = findExistingSeriesOccurrence(
-		args.app,
-		args.plannerFiles,
-		source.id,
-		args.occurrenceDate,
-	);
-	if (existingOccurrence) return existingOccurrence;
-
-	const target = materializeTargetPath(source, args.occurrenceDate);
-	if (!isPlannerBasenameForDates(target.basename, args.occurrenceDate, target.rangeEnd)) {
-		throw new Error(t("dateFormats.ambiguousFilename"));
-	}
-	const existingTarget = args.app.vault.getAbstractFileByPath(target.path);
-	if (existingTarget instanceof TFile) {
-		throw new Error(`A different note already exists at ${target.path}.`);
-	}
-	await materializeOccurrence(
-		args.app,
-		source,
-		args.occurrenceDate,
-		args.plannerFiles,
-	);
-	const created = args.app.vault.getAbstractFileByPath(target.path);
-	if (!(created instanceof TFile)) {
-		throw new Error("Failed to create the repeat occurrence note.");
-	}
-	return created;
-}
-
-function materializeTargetPath(
+export function materializeTargetPath(
 	source: RecurrenceSourceDefinition,
 	occurrenceDate: string,
 ): {
@@ -477,7 +431,7 @@ function materializeTargetPath(
 
 	if (rangeParsed) {
 		const span = daysBetween(rangeParsed.start, rangeParsed.end);
-		const rangeEnd = addDays(occurrenceDate, Math.max(0, span - 1));
+		const rangeEnd = addDays(occurrenceDate, Math.max(0, span));
 		const basename = `${formatPlannerBasename(occurrenceDate, suffix, rangeEnd, rangeParsed.format)}.md`;
 		return {
 			path: folder ? `${folder}/${basename}` : basename,
@@ -493,117 +447,6 @@ function materializeTargetPath(
 		basename,
 		title,
 	};
-}
-
-async function materializeOccurrence(
-	app: App,
-	source: RecurrenceSourceDefinition,
-	occurrenceDate: string,
-	plannerFiles: TFile[],
-): Promise<"created" | "updated" | "skipped"> {
-	const target = materializeTargetPath(source, occurrenceDate);
-	if (target.path === source.file.path) return "skipped";
-	let existing = app.vault.getAbstractFileByPath(target.path);
-	const fields = buildOccurrenceFrontmatter(app, source, occurrenceDate, target);
-
-	if (!(existing instanceof TFile)) {
-		const sameOccurrence = findExistingSeriesOccurrence(
-			app,
-			plannerFiles,
-			source.id,
-			occurrenceDate,
-		);
-		if (sameOccurrence) existing = sameOccurrence;
-	}
-
-	if (existing instanceof TFile) {
-		const fm = app.metadataCache.getFileCache(existing)?.frontmatter;
-		if (fm?.recurrence_id !== source.id) return "skipped";
-		if (fm.completed !== undefined) delete fields.completed;
-		// Older occurrences and explicit individual colors retain their own selection.
-		if (fm.diary_color_inherit !== true) {
-			delete fields.color;
-			delete fields.diary_color_id;
-			delete fields.diary_color_inherit;
-		}
-		if (frontmatterMatches(fm, fields)) return "skipped";
-		await app.fileManager.processFrontMatter(
-			existing,
-			(frontmatter: Record<string, unknown>) => {
-				if (fields.diary_color_inherit === true && fields.diary_color_id === undefined) delete frontmatter.diary_color_id;
-				if (fields.diary_color_inherit === true && fields.color === undefined) delete frontmatter.color;
-				for (const [key, value] of Object.entries(fields)) {
-					frontmatter[key] = value;
-				}
-			},
-		);
-		return "updated";
-	}
-
-	const dir = target.path.split("/").slice(0, -1).join("/");
-	if (dir && !app.vault.getAbstractFileByPath(dir)) {
-		await app.vault.createFolder(dir);
-	}
-
-	await app.vault.create(
-		target.path,
-		`${serializeYamlFrontmatter(fields)}\n# ${target.title}\n\n`,
-	);
-	return "created";
-}
-
-function findExistingSeriesOccurrence(
-	app: App,
-	plannerFiles: TFile[],
-	recurrenceId: string,
-	occurrenceDate: string,
-): TFile | null {
-	for (const file of plannerFiles) {
-		const fm = app.metadataCache.getFileCache(file)?.frontmatter;
-		if (
-			fm?.recurrence_role === "occurrence" &&
-			fm.recurrence_id === recurrenceId &&
-			fm.recurrence_occurrence_date === occurrenceDate
-		) {
-			return file;
-		}
-	}
-	return null;
-}
-
-function buildOccurrenceFrontmatter(
-	app: App,
-	source: RecurrenceSourceDefinition,
-	occurrenceDate: string,
-	target: ReturnType<typeof materializeTargetPath>,
-): Record<string, unknown> {
-	const sourceFm = app.metadataCache.getFileCache(source.file)?.frontmatter ?? {};
-	const fields: Record<string, unknown> = {
-		recurrence_id: source.id,
-		recurrence_role: "occurrence",
-		recurrence_source_path: source.file.path,
-		recurrence_occurrence_date: occurrenceDate,
-		recurrence_calendar: source.calendar,
-		recurrence_rule: source.rule,
-		recurrence_anchor_date: source.anchorDate,
-		title: target.title,
-	};
-	const resolvedColor = getPlannerFileColor(app, source.file);
-	if (resolvedColor) fields.color = resolvedColor;
-	copyFrontmatterValue(sourceFm, fields, "diary_color_id");
-	fields.diary_color_inherit = true;
-	copyFrontmatterValue(sourceFm, fields, "notify_minutes");
-	copyFrontmatterValue(sourceFm, fields, "start_time");
-	copyFrontmatterValue(sourceFm, fields, "end_time");
-	if (sourceFm.todo === true || sourceFm.todo === "true") {
-		fields.todo = true;
-		fields.completed = false;
-	}
-	if (target.rangeEnd) {
-		fields.date_start = occurrenceDate;
-		fields.date_end = target.rangeEnd;
-	}
-	return fields;
 }
 
 function expandRecurrenceDates(
@@ -633,24 +476,15 @@ function getStoredAnchorParts(
 	return { year, month, day, era, isLeapMonth };
 }
 
-export function serializeYamlFrontmatter(fields: Record<string, unknown>): string {
+export function serializeYamlFrontmatter(fields: Record<string, unknown>, preserveEmpty = false): string {
 	const lines = ["---"];
 	for (const [key, value] of Object.entries(fields)) {
-		if (value === undefined || value === null || value === "") continue;
-		if (Array.isArray(value)) {
-			lines.push(`${key}: [${value.map(formatYamlScalar).join(", ")}]`);
-		} else {
-			lines.push(`${key}: ${formatYamlScalar(value)}`);
-		}
+		if (value === undefined || (!preserveEmpty && (value === null || value === ""))) continue;
+		const yamlKey = /^[A-Za-z_][A-Za-z0-9_-]*$/.test(key) ? key : JSON.stringify(key);
+		lines.push(`${yamlKey}: ${JSON.stringify(value)}`);
 	}
 	lines.push("---");
 	return lines.join("\n");
-}
-
-function formatYamlScalar(value: unknown): string {
-	if (typeof value === "number") return String(value);
-	if (typeof value === "boolean") return value ? "true" : "false";
-	return JSON.stringify(String(value));
 }
 
 function parseRulePairs(rule: string): Map<string, string> {
@@ -678,45 +512,6 @@ function normalizeDateList(value: unknown): string[] {
 		.map((date) => date.trim())
 		.filter(isValidDateString)
 		.sort();
-}
-
-function frontmatterMatches(
-	fm: Record<string, unknown> | undefined,
-	fields: Record<string, unknown>,
-): boolean {
-	if (!fm) return false;
-	for (const [key, value] of Object.entries(fields)) {
-		if (toComparableFrontmatterValue(fm[key]) !== toComparableFrontmatterValue(value)) {
-			return false;
-		}
-	}
-	return true;
-}
-
-function toComparableFrontmatterValue(value: unknown): string {
-	if (value == null) return "";
-	if (
-		typeof value === "string" ||
-		typeof value === "number" ||
-		typeof value === "boolean"
-	) {
-		return String(value);
-	}
-	if (Array.isArray(value)) {
-		return value.map(toComparableFrontmatterValue).join(",");
-	}
-	return "";
-}
-
-function copyFrontmatterValue(
-	source: Record<string, unknown>,
-	target: Record<string, unknown>,
-	key: string,
-): void {
-	const value = source[key];
-	if (value !== undefined && value !== null && value !== "") {
-		target[key] = value;
-	}
 }
 
 function getPlannerTimeLabelFromFrontmatter(

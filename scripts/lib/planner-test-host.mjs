@@ -20,6 +20,8 @@ ${extraExports}`,
 		plugins: [{ name: "planner-offline-host", setup(builder) {
 			builder.onResolve({ filter: /^obsidian$/ }, () => ({ path: "obsidian", namespace: "host" }));
 			builder.onLoad({ filter: /.*/, namespace: "host" }, () => ({ contents: `
+import { load as parseYaml, dump as stringifyYaml } from "js-yaml";
+export { parseYaml, stringifyYaml };
 export class App {}
 export class Plugin {}
 export class WorkspaceLeaf {}
@@ -37,7 +39,7 @@ export class TFile {
 }
 export class TFolder { constructor(path) { this.path = path; this.children = []; } }
 export async function requestUrl() { throw new Error('Unexpected network request'); }
-`, loader: "js" }));
+`, loader: "js", resolveDir: resolve(sourceRoot) }));
 		} }],
 	});
 	const module = { exports: {} };

@@ -9,7 +9,7 @@ Full documentation: [English](https://github.com/POBSIZ/obsidian-diary/blob/main
 | Item | Value |
 | --- | --- |
 | Plugin ID | `diary` |
-| Current version | `1.26.2` |
+| Current version | `1.27.0` |
 | Minimum Obsidian version | `1.7.2` |
 | Supported platforms | Desktop / mobile (`isDesktopOnly: false`) |
 | Default language | `en` |
@@ -17,6 +17,7 @@ Full documentation: [English](https://github.com/POBSIZ/obsidian-diary/blob/main
 
 ## What's new
 
+- `1.27.0`: Adds editable note creation for recurring and external calendar events, using the same form controls as File options. Recurring notes copy the source content and custom properties.
 - `1.26.2`: Removes an unnecessary TypeScript assertion reported by Community source review; runtime behavior is unchanged.
 - `1.26.1`: Speeds up planner rendering, reminders and recurring-event calculations, and reduces unnecessary work when saving settings.
 - `1.26.0`: Adds a display time zone for external calendars, defaulting to the device time zone. Dates, details and timelines use the same zone, fixing early-morning events appearing on the previous UTC date.
@@ -314,6 +315,8 @@ Diary also stores UI-only state in plugin data: plan note preview expansion, mob
 Reminders are not scheduled OS notifications. While Obsidian is open, Diary checks about every 15 seconds and shows an Obsidian Notice during the matching minute on the event date.
 
 Recurring occurrences are virtual by default. Creating one from its planner modal is idempotent: if the occurrence already belongs to the same `recurrence_id`, Diary opens that note; if the target path is an ordinary note or another series, Diary leaves it untouched.
+
+Recurring and external calendar events use the same note creation dialog, with the form controls used by **File options**. Review the title, dates, times, color, reminder and to-do state before selecting **Create and open**. Expand **Note content** or **Additional properties** to edit the copied Markdown or YAML. Recurring notes copy the source body and custom properties; **Reset checked tasks** is optional. Cancelling creates no file. Changes apply only to the new note; the source note and external calendar are unchanged.
 
 ## Filename rules
 

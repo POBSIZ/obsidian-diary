@@ -17,6 +17,8 @@ process.env.TZ = "Asia/Seoul";
 async function loadApi(sourceRoot) {
 	const result = await build({
 		stdin: { contents: `
+import { load as parseYaml, dump as stringifyYaml } from "js-yaml";
+export { parseYaml, stringifyYaml };
 export { registerPlannerReminders } from './src/planner-reminders';
 export { configureDateFormats, DEFAULT_DATE_FORMATS } from './src/utils/date-formats';
 export { setLocale } from './src/i18n';
@@ -25,6 +27,8 @@ export { TFile, TFolder, notices } from 'obsidian';`, resolveDir: resolve(source
 		plugins: [{ name: "offline-reminders", setup(builder) {
 			builder.onResolve({ filter: /^obsidian$/ }, () => ({ path: "obsidian", namespace: "host" }));
 			builder.onLoad({ filter: /.*/, namespace: "host" }, () => ({ contents: `
+import { load as parseYaml, dump as stringifyYaml } from "js-yaml";
+export { parseYaml, stringifyYaml };
 export const notices = [];
 export class Notice { constructor(message, duration) { notices.push({ message, duration }); } }
 export class App {}
@@ -37,7 +41,7 @@ export function setIcon() {}
 export class TFile { constructor(path) { this.path = path; this.extension = path.split('.').pop(); this.basename = path.split('/').pop().replace(/\\.[^.]+$/, ''); } }
 export class TFolder { constructor(path) { this.path = path; this.children = []; } }
 export async function requestUrl() { throw new Error('Unexpected network access'); }
-`, loader: "js" }));
+`, loader: "js", resolveDir: process.cwd() }));
 		} }],
 	});
 	const module = { exports: {} };

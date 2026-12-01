@@ -60,6 +60,7 @@ import {
 	focusUiInputOnDesktop,
 } from "../../ui/components";
 import { PlannerColorField } from "../../ui/planner-color-field";
+import { createPlannerForm, createPlannerInputField, createPlannerCheckboxField, PlannerScheduleFields } from "../../ui/planner-form-fields";
 
 
 /** Max lines to show in file preview. */
@@ -202,19 +203,6 @@ function isValidRecurrenceInterval(value: string): boolean {
 	return Number.isInteger(parsed) && parsed >= 1 && parsed <= 999;
 }
 
-function syncAllDayTimeInputs(
-	allDayCheckbox: HTMLInputElement,
-	startTimeInput: HTMLInputElement,
-	endTimeInput: HTMLInputElement,
-): void {
-	if (allDayCheckbox.checked) {
-		startTimeInput.value = "";
-		endTimeInput.value = "";
-	}
-	startTimeInput.disabled = allDayCheckbox.checked;
-	endTimeInput.disabled = allDayCheckbox.checked;
-}
-
 function formatOverlayPreview(
 	dateStr: string,
 	calendarOverlay: CalendarOverlayConfig,
@@ -324,9 +312,7 @@ export class CreateFileModal extends Modal {
 
 		this.contentEl.createEl("h2", { text: t("modal.createFile") });
 
-		const form = this.contentEl.createDiv({
-			cls: "yearly-planner-create-file-modal",
-		});
+		const form = createPlannerForm(this.contentEl);
 
 		const modeRow = createUiFieldRow(form, "yearly-planner-create-file-row");
 		modeRow.createEl("label", { text: t("modal.mode") });
@@ -405,12 +391,8 @@ export class CreateFileModal extends Modal {
 		);
 		this.updateFolderOtherVisibility();
 
-		const startRow = createUiFieldRow(form, "yearly-planner-create-file-row");
-		startRow.createEl("label", { text: t("modal.startDate") });
-		this.startDateInput = startRow.createEl("input", {
-			type: "date",
-			cls: "yearly-planner-date-input",
-		});
+		const startField = createPlannerInputField(form, { label: t("modal.startDate"), type: "date" });
+		this.startDateInput = startField.input;
 		this.startDateInput.value = startStr;
 		this.startDateInput.oninput = () => {
 			this.syncFilename();
@@ -418,12 +400,9 @@ export class CreateFileModal extends Modal {
 			this.updateCreateState();
 		};
 
-		this.rangeRow = createUiFieldRow(form, "yearly-planner-create-file-row");
-		this.rangeRow.createEl("label", { text: t("modal.endDate") });
-		this.endDateInput = this.rangeRow.createEl("input", {
-			type: "date",
-			cls: "yearly-planner-date-input",
-		});
+		const endField = createPlannerInputField(form, { label: t("modal.endDate"), type: "date" });
+		this.rangeRow = endField.row;
+		this.endDateInput = endField.input;
 		this.endDateInput.value = endStr;
 		this.endDateInput.oninput = () => {
 			this.syncFilename();
@@ -436,15 +415,9 @@ export class CreateFileModal extends Modal {
 			"yearly-planner-create-file-row yearly-planner-calendar-preview-row",
 		);
 
-		const filenameRow = createUiFieldRow(
-			form,
-			"yearly-planner-create-file-row",
-		);
-		filenameRow.createEl("label", { text: t("modal.fileName") });
-		this.filenameInput = filenameRow.createEl("input", {
-			type: "text",
-			cls: "yearly-planner-filename-input",
-		});
+		const filenameField = createPlannerInputField(form, { label: t("modal.fileName"), type: "text" });
+		this.filenameInput = filenameField.input;
+		const filenameRow = filenameField.row;
 		this.filenameInput.placeholder = dateFilenameHelp("modal.fileNamePlaceholder");
 		this.filenameInput.oninput = () => {
 			this.syncDatesFromFilename();
@@ -459,94 +432,17 @@ export class CreateFileModal extends Modal {
 
 		this.colorField = new PlannerColorField(form, this.app, undefined, () => this.updateCreateState());
 
-		const todoRow = createUiFieldRow(form, "yearly-planner-create-file-row");
-		this.todoCheckbox = todoRow.createEl("input", {
-			type: "checkbox",
-			cls: "yearly-planner-todo-checkbox",
+		this.todoCheckbox = createPlannerCheckboxField(form, {
+			label: t("modal.todoFile"), inputClass: "yearly-planner-todo-checkbox",
+		}).input;
+		const schedule = new PlannerScheduleFields(form, {
+			startTime: this.options.defaultStartTime, endTime: this.options.defaultEndTime,
+			onChange: () => this.updateCreateState(),
 		});
-		const todoLabel = todoRow.createEl("label", {
-			cls: "yearly-planner-checkbox-label",
-		});
-		todoLabel.appendChild(this.todoCheckbox);
-		todoLabel.appendText(` ${t("modal.todoFile")}`);
-
-		const allDayRow = createUiFieldRow(
-			form,
-			"yearly-planner-create-file-row",
-		);
-		this.allDayCheckbox = allDayRow.createEl("input", {
-			type: "checkbox",
-			cls: "yearly-planner-all-day-checkbox",
-		});
-		this.allDayCheckbox.checked = !(
-			this.options.defaultStartTime || this.options.defaultEndTime
-		);
-		const allDayLabel = allDayRow.createEl("label", {
-			cls: "yearly-planner-checkbox-label",
-		});
-		allDayLabel.appendChild(this.allDayCheckbox);
-		allDayLabel.appendText(` ${t("modal.allDay")}`);
-		allDayRow.createDiv({
-			cls: "yearly-planner-create-file-hint",
-			text: t("modal.allDayDesc"),
-		});
-
-		const startTimeRow = createUiFieldRow(
-			form,
-			"yearly-planner-create-file-row",
-		);
-		startTimeRow.createEl("label", { text: t("modal.startTime") });
-		this.startTimeInput = startTimeRow.createEl("input", {
-			type: "time",
-			cls: "yearly-planner-date-input",
-		});
-		this.startTimeInput.value = this.options.defaultStartTime ?? "";
-		this.startTimeInput.addEventListener("input", () =>
-			this.updateCreateState(),
-		);
-
-		const endTimeRow = createUiFieldRow(
-			form,
-			"yearly-planner-create-file-row",
-		);
-		endTimeRow.createEl("label", { text: t("modal.endTime") });
-		this.endTimeInput = endTimeRow.createEl("input", {
-			type: "time",
-			cls: "yearly-planner-date-input",
-		});
-		this.endTimeInput.value = this.options.defaultEndTime ?? "";
-		this.endTimeInput.addEventListener("input", () =>
-			this.updateCreateState(),
-		);
-		this.allDayCheckbox.onchange = () => {
-			syncAllDayTimeInputs(
-				this.allDayCheckbox,
-				this.startTimeInput,
-				this.endTimeInput,
-			);
-			this.updateCreateState();
-		};
-		syncAllDayTimeInputs(
-			this.allDayCheckbox,
-			this.startTimeInput,
-			this.endTimeInput,
-		);
-		endTimeRow.createDiv({
-			cls: "yearly-planner-create-file-hint",
-			text: t("modal.eventTimeDesc"),
-		});
-
-		const notifyRow = createUiFieldRow(form, "yearly-planner-create-file-row");
-		notifyRow.createEl("label", { text: t("modal.notifyTime") });
-		this.notifyTimeInput = notifyRow.createEl("input", {
-			type: "time",
-			cls: "yearly-planner-date-input",
-		});
-		this.notifyTimeInput.title = t("modal.notifyTimeDesc");
-		notifyRow.createDiv({
-			cls: "yearly-planner-create-file-hint",
-			text: t("modal.notifyTimeDesc"),
-		});
+		this.allDayCheckbox = schedule.allDayCheckbox;
+		this.startTimeInput = schedule.startTimeInput;
+		this.endTimeInput = schedule.endTimeInput;
+		this.notifyTimeInput = schedule.notifyTimeInput;
 
 		this.createRecurrenceControls(form);
 
@@ -1017,9 +913,7 @@ export class FileOptionsModal extends Modal {
 		configureUiModalSurface(this.contentEl);
 		this.contentEl.createEl("h2", { text: t("modal.fileOptions") });
 
-		const form = this.contentEl.createDiv({
-			cls: "yearly-planner-create-file-modal yearly-planner-file-options-form",
-		});
+		const form = createPlannerForm(this.contentEl);
 
 		const rangeParsed = parseRangeBasename(this.file.basename);
 		const singleParsed = rangeParsed
@@ -1087,15 +981,8 @@ export class FileOptionsModal extends Modal {
 		this.updateFileOptionsFolderVisibility();
 
 		if (rangeParsed || singleParsed) {
-			const startRow = createUiFieldRow(
-				form,
-				"yearly-planner-create-file-row",
-			);
-			startRow.createEl("label", { text: t("modal.startDate") });
-			this.startDateInput = startRow.createEl("input", {
-				type: "date",
-				cls: "yearly-planner-date-input",
-			});
+			const startField = createPlannerInputField(form, { label: t("modal.startDate"), type: "date" });
+			this.startDateInput = startField.input;
 			this.startDateInput.value =
 				rangeParsed?.start ?? singleParsed?.date ?? "";
 			this.startDateInput.addEventListener("input", () => {
@@ -1103,15 +990,9 @@ export class FileOptionsModal extends Modal {
 				this.updateDateRelatedFileOptionsState();
 			});
 
-			this.rangeRow = createUiFieldRow(
-				form,
-				"yearly-planner-create-file-row",
-			);
-			this.rangeRow.createEl("label", { text: t("modal.endDate") });
-			this.endDateInput = this.rangeRow.createEl("input", {
-				type: "date",
-				cls: "yearly-planner-date-input",
-			});
+			const endField = createPlannerInputField(form, { label: t("modal.endDate"), type: "date" });
+			this.rangeRow = endField.row;
+			this.endDateInput = endField.input;
 			this.endDateInput.value =
 				rangeParsed?.end ?? singleParsed?.date ?? "";
 			this.endDateInput.addEventListener("input", () => {
@@ -1126,15 +1007,9 @@ export class FileOptionsModal extends Modal {
 			this.updateCalendarPreview();
 		}
 
-		const filenameRow = createUiFieldRow(
-			form,
-			"yearly-planner-create-file-row",
-		);
-		filenameRow.createEl("label", { text: t("modal.fileName") });
-		this.filenameInput = filenameRow.createEl("input", {
-			type: "text",
-			cls: "yearly-planner-filename-input",
-		});
+		const filenameField = createPlannerInputField(form, { label: t("modal.fileName"), type: "text" });
+		this.filenameInput = filenameField.input;
+		const filenameRow = filenameField.row;
 		this.filenameInput.value = this.file.basename;
 		this.filenameInput.placeholder = dateFilenameHelp("modal.fileNamePlaceholder");
 		this.filenameInput.addEventListener("input", () => {
@@ -1151,114 +1026,28 @@ export class FileOptionsModal extends Modal {
 
 		this.colorField = new PlannerColorField(form, this.app, this.file, () => this.updateFileOptionsState());
 
-		const todoRow = createUiFieldRow(form, "yearly-planner-create-file-row");
-		this.todoCheckbox = todoRow.createEl("input", {
-			type: "checkbox",
-			cls: "yearly-planner-todo-checkbox",
-		});
-		this.todoCheckbox.checked = isTodoFile(this.app, this.file);
-		const todoLabel = todoRow.createEl("label", {
-			cls: "yearly-planner-checkbox-label",
-		});
-		todoLabel.appendChild(this.todoCheckbox);
-		todoLabel.appendText(` ${t("modal.todoFile")}`);
+		this.todoCheckbox = createPlannerCheckboxField(form, {
+			label: t("modal.todoFile"), inputClass: "yearly-planner-todo-checkbox",
+			checked: isTodoFile(this.app, this.file),
+		}).input;
 		this.todoCheckbox.onchange = () => this.updateCompletedRowVisibility();
-
-		this.completedRow = createUiFieldRow(
-			form,
-			"yearly-planner-create-file-row yearly-planner-completed-row",
-		);
-		this.completedCheckbox = this.completedRow.createEl("input", {
-			type: "checkbox",
-			cls: "yearly-planner-completed-checkbox",
+		const completed = createPlannerCheckboxField(form, {
+			label: t("modal.completed"), inputClass: "yearly-planner-completed-checkbox",
+			rowClass: "yearly-planner-completed-row", checked: isTodoCompleted(this.app, this.file),
 		});
-		this.completedCheckbox.checked = isTodoCompleted(this.app, this.file);
-		const completedLabel = this.completedRow.createEl("label", {
-			cls: "yearly-planner-checkbox-label",
-		});
-		completedLabel.appendChild(this.completedCheckbox);
-		completedLabel.appendText(` ${t("modal.completed")}`);
+		this.completedRow = completed.row;
+		this.completedCheckbox = completed.input;
 		this.updateCompletedRowVisibility();
 
 		const existingTimeRange = getPlannerTimeRange(this.app, this.file);
-		const allDayRow = createUiFieldRow(
-			form,
-			"yearly-planner-create-file-row",
-		);
-		this.allDayCheckbox = allDayRow.createEl("input", {
-			type: "checkbox",
-			cls: "yearly-planner-all-day-checkbox",
+		const schedule = new PlannerScheduleFields(form, {
+			...existingTimeRange, notifyTime: notifyMinutesToTimeValue(getNotifyMinutes(this.app, this.file)),
+			onChange: () => this.updateFileOptionsState(),
 		});
-		this.allDayCheckbox.checked = !(
-			existingTimeRange.startTime || existingTimeRange.endTime
-		);
-		const allDayLabel = allDayRow.createEl("label", {
-			cls: "yearly-planner-checkbox-label",
-		});
-		allDayLabel.appendChild(this.allDayCheckbox);
-		allDayLabel.appendText(` ${t("modal.allDay")}`);
-		allDayRow.createDiv({
-			cls: "yearly-planner-create-file-hint",
-			text: t("modal.allDayDesc"),
-		});
-		const startTimeRow = createUiFieldRow(
-			form,
-			"yearly-planner-create-file-row",
-		);
-		startTimeRow.createEl("label", { text: t("modal.startTime") });
-		this.startTimeInput = startTimeRow.createEl("input", {
-			type: "time",
-			cls: "yearly-planner-date-input",
-		});
-		this.startTimeInput.value = existingTimeRange.startTime ?? "";
-		this.startTimeInput.addEventListener("input", () =>
-			this.updateFileOptionsState(),
-		);
-
-		const endTimeRow = createUiFieldRow(
-			form,
-			"yearly-planner-create-file-row",
-		);
-		endTimeRow.createEl("label", { text: t("modal.endTime") });
-		this.endTimeInput = endTimeRow.createEl("input", {
-			type: "time",
-			cls: "yearly-planner-date-input",
-		});
-		this.endTimeInput.value = existingTimeRange.endTime ?? "";
-		this.endTimeInput.addEventListener("input", () =>
-			this.updateFileOptionsState(),
-		);
-		this.allDayCheckbox.onchange = () => {
-			syncAllDayTimeInputs(
-				this.allDayCheckbox,
-				this.startTimeInput,
-				this.endTimeInput,
-			);
-			this.updateFileOptionsState();
-		};
-		syncAllDayTimeInputs(
-			this.allDayCheckbox,
-			this.startTimeInput,
-			this.endTimeInput,
-		);
-		endTimeRow.createDiv({
-			cls: "yearly-planner-create-file-hint",
-			text: t("modal.eventTimeDesc"),
-		});
-
-		const notifyRow = createUiFieldRow(form, "yearly-planner-create-file-row");
-		notifyRow.createEl("label", { text: t("modal.notifyTime") });
-		this.notifyTimeInput = notifyRow.createEl("input", {
-			type: "time",
-			cls: "yearly-planner-date-input",
-		});
-		this.notifyTimeInput.title = t("modal.notifyTimeDesc");
-		const existingNotify = getNotifyMinutes(this.app, this.file);
-		this.notifyTimeInput.value = notifyMinutesToTimeValue(existingNotify);
-		notifyRow.createDiv({
-			cls: "yearly-planner-create-file-hint",
-			text: t("modal.notifyTimeDesc"),
-		});
+		this.allDayCheckbox = schedule.allDayCheckbox;
+		this.startTimeInput = schedule.startTimeInput;
+		this.endTimeInput = schedule.endTimeInput;
+		this.notifyTimeInput = schedule.notifyTimeInput;
 
 		this.createFileOptionsRecurrenceSection(form);
 

@@ -9,6 +9,8 @@ import { createRequire } from "node:module";
 global.window = { document: {createEl:() => ({style:{color:""}})} };
 
 const obsidianStub = `
+import { load as parseYaml, dump as stringifyYaml } from "js-yaml";
+export { parseYaml, stringifyYaml };
 export const notices = [], modals = [];
 export class TFile {
   constructor(path) { this.path = path; this.name = path.split('/').pop(); this.basename = this.name.replace(/\\.md$/i, ''); this.extension = 'md'; this.stat = {mtime: 1, size: 1}; this.parent = null; }
@@ -37,7 +39,7 @@ export { TFile, TFolder, notices, modals } from 'obsidian';`,
 	bundle: true, write: false, format: "cjs", platform: "node",
 	plugins: [{ name: "mock-obsidian", setup(builder) {
 		builder.onResolve({ filter: /^obsidian$/ }, () => ({ path: "obsidian", namespace: "mock" }));
-		builder.onLoad({ filter: /.*/, namespace: "mock" }, () => ({ contents: obsidianStub, loader: "js" }));
+		builder.onLoad({ filter: /.*/, namespace: "mock" }, () => ({ contents: obsidianStub, loader: "js", resolveDir: process.cwd() }));
 	} }],
 });
 const directory = mkdtempSync(join(tmpdir(), "diary-date-regressions-"));
@@ -176,16 +178,19 @@ const recurrence = fakeApp();
 await recurrence.app.vault.createFolder("Planner");
 const source = await recurrence.app.vault.create("Planner/2026-M10-13-Repeat.md", "# Repeat");
 recurrence.metadata.set(source, {recurrence_role:"source",recurrence_id:"test-series",recurrence_rule:"FREQ=DAILY",recurrence_anchor_date:"2026-10-13"});
+recurrence.contents.set(source.path, `${api.serializeYamlFrontmatter(recurrence.metadata.get(source))}\n${recurrence.contents.get(source.path)}`);
 api.configureDateFormats(config("iso"));
 const occurrence = await api.createRecurrenceOccurrenceFile({app:recurrence.app,sourcePath:source.path,occurrenceDate:"2026-10-14",plannerFiles:[source]});
 assert.equal(occurrence.path, "Planner/2026-M10-14-Repeat.md");
-assert.match(recurrence.contents.get(occurrence.path), /recurrence_occurrence_date: "2026-10-14"/);
+assert.match(recurrence.contents.get(occurrence.path), /recurrence_occurrence_date: ['"]2026-10-14['"]/);
 const existingOccurrence = await recurrence.app.vault.create("Planner/2026.10.15-Repeat.md", "# Existing occurrence");
 recurrence.metadata.set(existingOccurrence, {recurrence_role:"occurrence",recurrence_id:"test-series",recurrence_occurrence_date:"2026-10-15",recurrence_source_path:source.path});
+recurrence.contents.set(existingOccurrence.path, `${api.serializeYamlFrontmatter(recurrence.metadata.get(existingOccurrence))}\n${recurrence.contents.get(existingOccurrence.path)}`);
 assert.equal(await api.createRecurrenceOccurrenceFile({app:recurrence.app,sourcePath:source.path,occurrenceDate:"2026-10-15",plannerFiles:[source,existingOccurrence]}), existingOccurrence);
 assert.equal(existingOccurrence.path, "Planner/2026.10.15-Repeat.md");
 const metadataSource = await recurrence.app.vault.create("Planner/Recurring schedule.md", "# Metadata source");
 recurrence.metadata.set(metadataSource, {recurrence_role:"source",recurrence_id:"metadata-series",recurrence_rule:"FREQ=DAILY",recurrence_anchor_date:"2026-10-13"});
+recurrence.contents.set(metadataSource.path, `${api.serializeYamlFrontmatter(recurrence.metadata.get(metadataSource))}\n${recurrence.contents.get(metadataSource.path)}`);
 api.configureDateFormats(config());
 assert.equal(api.getRecurrenceSourceDefinition(recurrence.app, metadataSource).anchorDate, "2026-10-13", "explicit metadata anchors retain existing generic-filename compatibility");
 const metadataOccurrence = await api.createRecurrenceOccurrenceFile({app:recurrence.app,sourcePath:metadataSource.path,occurrenceDate:"2026-10-14",plannerFiles:[metadataSource]});

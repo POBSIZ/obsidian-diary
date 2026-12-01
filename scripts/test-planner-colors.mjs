@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { build } from "esbuild";
+import { load } from "js-yaml";
 
 const result = await build({
 	stdin: {
 		contents: `export * from "./src/utils/planner-colors.ts";
 export { DEFAULT_DATE_FORMATS, configureDateFormats } from "./src/utils/date-formats.ts";
-export { getRecurrenceVirtualEventsForRange, createRecurrenceOccurrenceFile, detachRecurrenceOccurrence } from "./src/utils/recurrence.ts";
+export { getRecurrenceVirtualEventsForRange, createRecurrenceOccurrenceFile, detachRecurrenceOccurrence, serializeYamlFrontmatter } from "./src/utils/recurrence.ts";
 export { createSingleDateFile, createRangeFile, updateFileColor } from "./src/views/yearly-planner/file-operations.ts";
 export { TFile } from "obsidian";`,
 		resolveDir: process.cwd(), loader: "ts",
@@ -16,13 +17,15 @@ export { TFile } from "obsidian";`,
 		setup(builder) {
 			builder.onResolve({ filter: /^obsidian$/ }, () => ({ path: "obsidian", namespace: "test-host" }));
 			builder.onLoad({ filter: /.*/, namespace: "test-host" }, () => ({
-				contents: `export class App {}
+				contents: `import { load as parseYaml, dump as stringifyYaml } from "js-yaml";
+export { parseYaml, stringifyYaml };
+export class App {}
 export class TFile { constructor(path) { this.path = path; this.basename = path.split("/").pop().replace(/\\.md$/, ""); this.extension = "md"; } }
 export class TFolder {}
 export class WorkspaceLeaf {}
 export class SuggestModal {}
 export class Notice {}
-export const requestUrl = async () => { throw new Error("Network requests are not used by these tests"); };`, loader: "js",
+export const requestUrl = async () => { throw new Error("Network requests are not used by these tests"); };`, loader: "js", resolveDir: process.cwd(),
 			}));
 		},
 	}],
@@ -54,6 +57,7 @@ function makeApp() {
 		vault: {
 			getAbstractFileByPath: (path) => files.get(path) ?? null,
 			getMarkdownFiles: () => [...files.values()].filter((file) => file instanceof colors.TFile),
+			read: async (file) => `${colors.serializeYamlFrontmatter(metadata.get(file.path) ?? {})}\n# Source body\n`,
 			rename: async (file, path) => {
 				const fm = metadata.get(file.path);
 				files.delete(file.path);
@@ -65,13 +69,7 @@ function makeApp() {
 			},
 			createFolder: async (path) => { files.set(path, {}); },
 			create: async (path, content) => {
-				const fm = {};
-				if (content.startsWith("---\n")) {
-					for (const line of content.split("---")[1].trim().split("\n")) {
-						const separator = line.indexOf(": ");
-						fm[line.slice(0, separator)] = JSON.parse(line.slice(separator + 2));
-					}
-				}
+				const fm = load(content.match(/^---\n([\s\S]*?)^---(?:\n|$)/m)?.[1] ?? "") ?? {};
 				return add(path, fm);
 			},
 		},

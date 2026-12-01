@@ -1,7 +1,7 @@
 /*
 This CSS file is included with your plugin, and
 available in the app when your plugin is enabled.
-Diary release version: 1.26.2
+Diary release version: 1.27.0
 */
 
 :where(
@@ -701,7 +701,8 @@ body.-is-mobile .planner-container-compact .planner-view-switcher-popover {
 	width: 100%;
 }
 
-.diary-custom-calendar-textarea {
+.diary-custom-calendar-textarea,
+.diary-ui-modal-content .diary-ui-textarea {
 	min-height: 5.75rem;
 	max-height: 9rem;
 	height: auto;
@@ -2683,6 +2684,7 @@ body.-is-mobile
 	line-height: 1;
 }
 
+body:is(.is-mobile, .-is-mobile) .yearly-planner-create-file-modal .diary-ui-textarea,
 body.is-mobile .yearly-planner-create-file-modal .diary-custom-calendar-textarea,
 body.-is-mobile
 	.yearly-planner-create-file-modal
@@ -6330,6 +6332,8 @@ body:is(.is-mobile, .-is-mobile)
 }
 
 body:is(.is-mobile, .-is-mobile)
+	.diary-ui-modal-content .diary-ui-textarea,
+body:is(.is-mobile, .-is-mobile)
 	.diary-custom-calendar-textarea {
 	max-height: min(11rem, 32dvh);
 }
@@ -6536,4 +6540,21 @@ body:is(.is-mobile, .-is-mobile)
 	.diary-settings-panel .setting-item-control button {
 		min-height: 44px;
 	}
+}
+
+.diary-ui-modal-content .diary-ui-textarea {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	margin-block: 0.5rem;
+}
+
+.diary-ui-modal-content > .diary-ui-error {
+	flex-shrink: 0;
+}
+
+body:is(.is-mobile, .-is-mobile)
+	.diary-ui-modal-content .diary-ui-disclosure > summary {
+	min-height: var(--planner-touch-target-min);
+	align-content: center;
 }

@@ -60,6 +60,8 @@ interface HTMLElement {
 }
 
 declare module "obsidian" {
+	export function parseYaml(yaml: string): unknown;
+	export function stringifyYaml(value: unknown): string;
 	export type EventRef = unknown;
 
 	export interface ViewState {

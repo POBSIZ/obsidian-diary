@@ -12,6 +12,11 @@ import {
 } from "../utils/planner-colors";
 import { createUiColorPresetButton, createUiFieldRow } from "./components";
 
+export interface PlannerColorFieldOptions {
+	inheritFrom?: TFile;
+	initialSelection?: PlannerNoteColorSelection;
+}
+
 /** The same color choices are used in creation and editing, including pop-out windows. */
 export class PlannerColorField {
 	private selection: PlannerNoteColorSelection;
@@ -27,16 +32,17 @@ export class PlannerColorField {
 		private readonly app: App,
 		private readonly file?: TFile,
 		private readonly onChange?: () => void,
+		private readonly options?: PlannerColorFieldOptions,
 	) {
 		this.doc = parent.ownerDocument;
-		this.selection = file ? getFileColorSelection(app, file) : { mode: "theme" };
+		this.selection = options?.inheritFrom ? { mode: "inherit" } : options?.initialSelection ?? (file ? getFileColorSelection(app, file) : { mode: "theme" });
 		const row = createUiFieldRow(parent, "yearly-planner-create-file-row");
 		row.createEl("label", { text: t("modal.color") });
 		this.select = row.createEl("select", { cls: "diary-color-selection" });
 		this.select.ariaLabel = t("colors.selectionLabel");
 		this.select.createEl("option", { value: "theme", text: t("colors.theme") });
 		const fm: unknown = file ? app.metadataCache.getFileCache(file)?.frontmatter?.recurrence_role : undefined;
-		if (fm === "occurrence") this.select.createEl("option", { value: "inherit", text: t("colors.inherit") });
+		if (fm === "occurrence" || options?.inheritFrom) this.select.createEl("option", { value: "inherit", text: t("colors.inherit") });
 		const palette = getPlannerColorPalette(app);
 		for (const preset of palette) {
 			if (preset.archived && !(this.selection.mode === "palette" && this.selection.id === preset.id)) continue;
@@ -111,6 +117,9 @@ export class PlannerColorField {
 	}
 
 	getValues(): { color?: string; colorId?: string; inherit?: boolean } {
+		if (this.options?.inheritFrom && this.selection.mode === "inherit") {
+			return { ...getFileColorValues(this.app, this.options.inheritFrom, getFileColorSelection(this.app, this.options.inheritFrom)), inherit: true };
+		}
 		if (this.file) return getFileColorValues(this.app, this.file, this.selection);
 		if (this.selection.mode === "inherit") return {};
 		return {
@@ -120,6 +129,7 @@ export class PlannerColorField {
 	}
 
 	private effectiveColor(): string {
+		if (this.options?.inheritFrom && this.selection.mode === "inherit") return this.getValues().color ?? "var(--interactive-accent)";
 		if (this.selection.mode === "inherit") return this.file ? getFileColorValues(this.app, this.file, this.selection).color ?? "var(--interactive-accent)" : "var(--interactive-accent)";
 		return resolvePlannerColorSelection(this.selection, getPlannerColorPalette(this.app), "var(--interactive-accent)") ?? "var(--interactive-accent)";
 	}
