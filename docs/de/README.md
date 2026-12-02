@@ -9,7 +9,7 @@ Vollständige Dokumentation: [English](https://github.com/POBSIZ/obsidian-diary/
 | Eintrag | Wert |
 | --- | --- |
 | Plugin-ID | `diary` |
-| Aktuelle Version | `1.27.0` |
+| Aktuelle Version | `1.28.0` |
 | Minimale Obsidian-Version | `1.7.2` |
 | Plattformen | Desktop / Mobil (`isDesktopOnly: false`) |
 | Standardsprache | `en` |
@@ -17,6 +17,7 @@ Vollständige Dokumentation: [English](https://github.com/POBSIZ/obsidian-diary/
 
 ## Änderungen
 
+- `1.28.0`: Neue Aufgabennotizen können bereits beim Erstellen als erledigt markiert werden, auch bei wiederkehrenden und externen Kalenderereignissen. Standardmäßig bleiben sie unerledigt.
 - `1.27.0`: Notizen aus wiederkehrenden und externen Kalenderereignissen lassen sich vor dem Erstellen bearbeiten. Das Formular verwendet dieselben Eingabefelder wie die Dateioptionen; wiederkehrende Notizen übernehmen Inhalt und eigene Eigenschaften der Quelle.
 - `1.26.2`: Entfernt eine unnötige TypeScript-Typzusicherung aus der Community-Quellcodeprüfung; das Laufzeitverhalten bleibt unverändert.
 - `1.26.1`: Optimiert die Planeransichten, Erinnerungen und die Berechnung wiederkehrender Termine und reduziert unnötige Verarbeitung beim Speichern von Einstellungen.
@@ -316,6 +317,8 @@ Erinnerungen sind keine Betriebssystem-Benachrichtigungen. Solange Obsidian geö
 Wiederkehrende Vorkommen sind standardmäßig virtuell. Beim Erstellen einer Notiz verwendet Diary ein vorhandenes Vorkommen derselben `recurrence_id`; normale Notizen oder andere Serien werden nicht überschrieben.
 
 Wiederkehrende und externe Kalenderereignisse verwenden denselben Dialog zum Erstellen von Notizen mit den Eingabefeldern der **Dateioptionen**. Prüfe Titel, Datum, Uhrzeit, Farbe, Erinnerung und Aufgabenstatus, bevor du **Erstellen und öffnen** auswählst. Unter **Notizinhalt** und **Weitere Eigenschaften** kannst du kopierten Markdown-Inhalt und YAML bearbeiten. Wiederkehrende Notizen übernehmen Inhalt und eigene Eigenschaften der Quelle; **Erledigte Aufgaben zurücksetzen** ist optional. Beim Abbrechen wird keine Datei erstellt. Änderungen gelten nur für die neue Notiz; Quellnotiz und externer Kalender bleiben unverändert.
+
+Wähle beim Erstellen einer normalen Notiz, eines wiederkehrenden Vorkommens oder einer Notiz aus einem externen Ereignis **Aufgabendatei**, um **Erledigt** anzuzeigen. Neue Notizen sind standardmäßig unerledigt. Wenn du **Aufgabendatei** aus- und wieder einschaltest, bleibt die Auswahl im aktuellen Dialog erhalten; der Erledigt-Status wird nur bei eingeschalteter **Aufgabendatei** gespeichert. Das Zurücksetzen erledigter Aufgaben im kopierten Inhalt ist eine separate Auswahl.
 
 ## Dateinamenregeln
 

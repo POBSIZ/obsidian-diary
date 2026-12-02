@@ -9,7 +9,7 @@ Documentation complète : [English](https://github.com/POBSIZ/obsidian-diary/blo
 | Élément | Valeur |
 | --- | --- |
 | ID du plugin | `diary` |
-| Version actuelle | `1.27.0` |
+| Version actuelle | `1.28.0` |
 | Version minimale d’Obsidian | `1.7.2` |
 | Plateformes | Bureau / mobile (`isDesktopOnly: false`) |
 | Langue par défaut | `en` |
@@ -17,6 +17,7 @@ Documentation complète : [English](https://github.com/POBSIZ/obsidian-diary/blo
 
 ## Nouveautés
 
+- `1.28.0`: Ajoute l’option Terminé à la création de notes de tâches, y compris pour les événements récurrents et les calendriers externes. Les nouvelles notes restent non terminées par défaut.
 - `1.27.0`: Permet de modifier les notes issues d’événements récurrents ou de calendriers externes avant leur création, avec les mêmes champs que les options de fichier. Les notes récurrentes copient le contenu et les propriétés personnalisées de la source.
 - `1.26.2`: Supprime une assertion TypeScript inutile signalée par la revue du code de Community ; le comportement à l’exécution reste inchangé.
 - `1.26.1`: Optimise les vues du planificateur, les rappels et le calcul des événements récurrents, et réduit les traitements inutiles lors de l’enregistrement des paramètres.
@@ -316,6 +317,8 @@ Les rappels ne sont pas des notifications système. Tant qu’Obsidian est ouver
 Les occurrences sont virtuelles par défaut. Lors de la création d’une note, Diary réutilise une occurrence existante du même `recurrence_id` et n’écrase pas les notes ordinaires ni les autres séries.
 
 Les événements récurrents et ceux des calendriers externes utilisent la même fenêtre de création de note, avec les champs des **Options du fichier**. Vérifiez le titre, les dates, les heures, la couleur, le rappel et l’état de tâche avant de sélectionner **Créer et ouvrir**. Dépliez **Contenu de la note** ou **Propriétés supplémentaires** pour modifier le Markdown ou le YAML copiés. Les notes récurrentes copient le contenu et les propriétés personnalisées de la source ; la réinitialisation des tâches cochées est facultative. L’annulation ne crée aucun fichier. Les modifications s’appliquent uniquement à la nouvelle note ; la note source et le calendrier externe restent inchangés.
+
+Lors de la création d’une note ordinaire, d’une occurrence récurrente ou d’une note issue d’un événement externe, sélectionnez **Fichier de tâches** pour afficher **Terminé**. Les nouvelles notes sont non terminées par défaut. Désactiver puis réactiver **Fichier de tâches** conserve la sélection dans la fenêtre actuelle ; l’état terminé n’est enregistré que si **Fichier de tâches** est activé. La réinitialisation des tâches cochées dans le contenu copié reste un choix distinct.
 
 ## Règles de nom de fichier
 

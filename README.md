@@ -13,7 +13,7 @@ Diary는 Obsidian 볼트의 일반 Markdown 노트를 연간·월간·일간·3�
 | Item | Value |
 | --- | --- |
 | Plugin ID | `diary` |
-| Version | `1.27.0` |
+| Version | `1.28.0` |
 | Minimum Obsidian version | `1.7.2` |
 | Platforms | Desktop and mobile (`isDesktopOnly: false`) |
 | Default language | `en` |
@@ -21,6 +21,7 @@ Diary는 Obsidian 볼트의 일반 Markdown 노트를 연간·월간·일간·3�
 
 ## What's new
 
+- `1.28.0`: Adds a Completed option when creating to-do notes, including recurring occurrences and external calendar events. New notes remain incomplete by default. [Release verification](docs/releases/1.28.0.md).
 - `1.27.0`: Adds editable note creation for recurring and external calendar events, using the same form controls as File options. Recurring notes copy the source content and custom properties. [Release verification](docs/releases/1.27.0.md).
 - `1.26.2`: Removes an unnecessary TypeScript assertion reported by Community source review; runtime behavior is unchanged.
 - `1.26.1`: Speeds up planner rendering, reminders and recurring-event calculations, and reduces unnecessary work when saving settings. [Measurements and verification](docs/releases/1.26.1.md).
@@ -84,6 +85,7 @@ These screenshots use temporary demo notes for all-day, timed, range, todo, and 
 - Sidebar planner: choose its default view in **Settings → Diary → Sidebar default view** (monthly calendar by default). Yearly, monthly calendar, monthly list, daily, and 3 days are supported. Changing the setting switches the current sidebar; restarting restores the last view. Existing ribbon buttons keep their behavior. On desktop and mobile, creating or opening a sidebar note uses a new main workspace tab and preserves the planner and existing tabs.
 - Date notes and range notes: recognize several configured filename formats and use one creation default; ISO filenames remain the initial defaults. By default Diary scans the entire vault, with an optional planner-folder-only scope. Title suffixes can keep visible spaces.
 - File options: switch an existing planner note between single-date and range modes, choose its folder, and edit the complete date-based filename. Diary moves the file and synchronizes `date_start` / `date_end` metadata.
+- Completion at creation: select **To-do file** to reveal **Completed** for normal, recurring and external-event notes. New notes default to incomplete. The current dialog retains the selection when to-do is toggled, and saves completion only for a to-do note. Resetting copied checklist items is independent.
 - Range title continuity: monthly range bars repeat their title at new week and month boundaries, while yearly cells repeat it at month and year boundaries.
 - Plan notes: the initial paths are yearly `{plannerFolder}/{year}.md` and monthly `{plannerFolder}/{year}-{month}.md`. With empty path overrides, new notes use the monthly or yearly creation default in the planner folder. Nonempty vault-relative path overrides take priority; yearly paths support `YYYY` and `[literal text]`, while monthly paths also support `MM`. Existing path templates retain their old interpretation until edited. Preview state persists on desktop and separately on mobile.
 - Remembered yearly cell width: expanded month-cell widths are saved across reloads.

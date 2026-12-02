@@ -51,6 +51,31 @@ export function createPlannerCheckboxField(parent: HTMLElement, options: {
 	return { row, input };
 }
 
+/** Keep completion controls and their visibility consistent across note forms. */
+export class PlannerTodoFields {
+	readonly todoCheckbox: HTMLInputElement;
+	readonly completedCheckbox: HTMLInputElement;
+
+	constructor(parent: HTMLElement, options: { todo?: boolean; completed?: boolean; onChange?: () => void } = {}) {
+		this.todoCheckbox = createPlannerCheckboxField(parent, {
+			label: t("modal.todoFile"), inputClass: "yearly-planner-todo-checkbox", checked: options.todo,
+		}).input;
+		const completed = createPlannerCheckboxField(parent, {
+			label: t("modal.completed"), inputClass: "yearly-planner-completed-checkbox",
+			rowClass: "yearly-planner-completed-row", checked: options.completed,
+		});
+		this.completedCheckbox = completed.input;
+		const syncVisibility = () => completed.row.toggleClass("is-hidden", !this.todoCheckbox.checked);
+		this.todoCheckbox.onchange = () => { syncVisibility(); options.onChange?.(); };
+		this.completedCheckbox.onchange = () => options.onChange?.();
+		syncVisibility();
+	}
+
+	getValues(): { todo: boolean; completed: boolean } {
+		return { todo: this.todoCheckbox.checked, completed: this.todoCheckbox.checked && this.completedCheckbox.checked };
+	}
+}
+
 /** Shared by new notes, File options and recurring occurrence drafts. */
 export class PlannerScheduleFields {
 	readonly allDayCheckbox: HTMLInputElement;

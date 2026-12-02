@@ -86,7 +86,7 @@ assert.equal(createdFm.recurrence_exdates, undefined);
 assert.equal(createdFm.position, undefined);
 assert.equal(createdFm.diary_external_event_source, undefined, "commit also removes forged or stale external linkage properties");
 assert.equal(createdFm.diary_external_event_uid, undefined);
-assert.equal(createdFm.completed, false);
+assert.equal(createdFm.completed, true, "an explicit completed selection is saved for a to-do occurrence");
 assert.equal(createdFm.start_time, "09:00", "legacy H:mm source values normalize without rejection");
 assert.equal(createdFm.notify_minutes, 0, "midnight reminder survives");
 assert.equal(createdFm.empty, "");
@@ -99,6 +99,26 @@ const createdOriginal = h.contents.get(created.path);
 draft.body = "Do not overwrite the existing occurrence";
 assert.equal(await api.createRecurrenceOccurrenceFile({ ...args(h, source), plannerFiles: [], draft }), created, "fresh vault inventory finds occurrences outside a stale planner snapshot");
 assert.equal(h.contents.get(created.path), createdOriginal);
+
+for (const [todo, completed, expected] of [
+	[true, true, true], [true, false, false], [false, true, false], [false, false, false],
+	[undefined, true, false], ["true", true, false], [true, "true", false],
+]) {
+	const selected = host();
+	const selectedSource = selected.source(undefined, { todo: true, completed: true });
+	const selectedDraft = await api.prepareRecurrenceOccurrence(args(selected, selectedSource));
+	assert.equal(selectedDraft.frontmatter.completed, false, "a completed source starts each new occurrence incomplete");
+	selectedDraft.frontmatter.todo = todo;
+	selectedDraft.frontmatter.completed = completed;
+	const selectedFile = await api.createRecurrenceOccurrenceFile({ ...args(selected, selectedSource), draft: selectedDraft });
+	assert.equal(selected.parse(selected.contents.get(selectedFile.path)).completed, expected, "only a selected to-do with a boolean completed selection is saved as completed");
+}
+{
+	const direct = host();
+	const completedSource = direct.source(undefined, { todo: true, completed: true });
+	const directFile = await api.createRecurrenceOccurrenceFile(args(direct, completedSource));
+	assert.equal(direct.parse(direct.contents.get(directFile.path)).completed, false, "creation without a reviewed selection keeps the incomplete default");
+}
 
 for (const emptyCache of [false, true]) {
 	const concurrent = host({ indexed: false, emptyCache });

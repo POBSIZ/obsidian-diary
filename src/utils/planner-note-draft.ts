@@ -21,6 +21,7 @@ export function isPlannerNoteManagedProperty(key: string): boolean {
 }
 
 export function validatePlannerNoteDraft(draft: PlannerNoteDraft, fields: Record<string, unknown>): void {
+	fields.completed = fields.todo === true && fields.completed === true;
 	if (!draft.title.trim() || /[\\/:*?"<>|#\r\n\t]/.test(draft.title)) throw new Error(t("plannerNote.invalidTitle"));
 	if (!isValidDateString(draft.startDate) || !isValidDateString(draft.endDate) || draft.endDate < draft.startDate) {
 		throw new Error(t("plannerNote.invalidDate"));

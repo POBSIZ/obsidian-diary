@@ -9,7 +9,7 @@ Full documentation: [English](https://github.com/POBSIZ/obsidian-diary/blob/main
 | Item | Value |
 | --- | --- |
 | Plugin ID | `diary` |
-| Current version | `1.27.0` |
+| Current version | `1.28.0` |
 | Minimum Obsidian version | `1.7.2` |
 | Supported platforms | Desktop / mobile (`isDesktopOnly: false`) |
 | Default language | `en` |
@@ -17,6 +17,7 @@ Full documentation: [English](https://github.com/POBSIZ/obsidian-diary/blob/main
 
 ## What's new
 
+- `1.28.0`: Adds a Completed option when creating to-do notes, including recurring occurrences and external calendar events. New notes remain incomplete by default.
 - `1.27.0`: Adds editable note creation for recurring and external calendar events, using the same form controls as File options. Recurring notes copy the source content and custom properties.
 - `1.26.2`: Removes an unnecessary TypeScript assertion reported by Community source review; runtime behavior is unchanged.
 - `1.26.1`: Speeds up planner rendering, reminders and recurring-event calculations, and reduces unnecessary work when saving settings.
@@ -317,6 +318,8 @@ Reminders are not scheduled OS notifications. While Obsidian is open, Diary chec
 Recurring occurrences are virtual by default. Creating one from its planner modal is idempotent: if the occurrence already belongs to the same `recurrence_id`, Diary opens that note; if the target path is an ordinary note or another series, Diary leaves it untouched.
 
 Recurring and external calendar events use the same note creation dialog, with the form controls used by **File options**. Review the title, dates, times, color, reminder and to-do state before selecting **Create and open**. Expand **Note content** or **Additional properties** to edit the copied Markdown or YAML. Recurring notes copy the source body and custom properties; **Reset checked tasks** is optional. Cancelling creates no file. Changes apply only to the new note; the source note and external calendar are unchanged.
+
+Select **To-do file** to reveal **Completed** when creating a normal note, a recurring occurrence or a note from an external event. New notes are incomplete by default. Turning **To-do file** off and on again keeps the completion selection in the current dialog; completion is saved only when **To-do file** is on. Resetting checked tasks in the copied body is a separate choice.
 
 ## Filename rules
 

@@ -260,6 +260,7 @@ export async function createRangeFile(
 	timeRange?: PlannerTimeRange | null,
 	recurrence?: RecurrenceFormValue | null,
 	colorId?: string,
+	completed = false,
 ): Promise<TFile> {
 	const cleanBasename = basename.trim().replace(/\.md$/i, "");
 	const parsed = parseRangeBasename(cleanBasename);
@@ -294,7 +295,7 @@ export async function createRangeFile(
 	if (colorId?.trim()) frontmatter.diary_color_id = colorId.trim();
 	if (todo) {
 		frontmatter.todo = true;
-		frontmatter.completed = false;
+		frontmatter.completed = completed === true;
 	}
 	if (hasNotify) frontmatter.notify_minutes = Math.round(notifyMinutes);
 	applyPlannerTimeRange(frontmatter, timeRange);
@@ -335,6 +336,7 @@ export async function createSingleDateFile(
 	timeRange?: PlannerTimeRange | null,
 	recurrence?: RecurrenceFormValue | null,
 	colorId?: string,
+	completed = false,
 ): Promise<TFile> {
 	const trimmed = (folder || "Planner").trim();
 	const cleanBasename = basename.trim().replace(/\.md$/i, "") || "untitled";
@@ -365,7 +367,7 @@ export async function createSingleDateFile(
 	if (colorId?.trim()) frontmatter.diary_color_id = colorId.trim();
 	if (todo) {
 		frontmatter.todo = true;
-		frontmatter.completed = false;
+		frontmatter.completed = completed === true;
 	}
 	if (hasNotify) frontmatter.notify_minutes = Math.round(notifyMinutes);
 	applyPlannerTimeRange(frontmatter, timeRange);

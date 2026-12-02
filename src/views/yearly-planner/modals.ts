@@ -60,7 +60,7 @@ import {
 	focusUiInputOnDesktop,
 } from "../../ui/components";
 import { PlannerColorField } from "../../ui/planner-color-field";
-import { createPlannerForm, createPlannerInputField, createPlannerCheckboxField, PlannerScheduleFields } from "../../ui/planner-form-fields";
+import { createPlannerForm, createPlannerInputField, PlannerScheduleFields, PlannerTodoFields } from "../../ui/planner-form-fields";
 
 
 /** Max lines to show in file preview. */
@@ -81,6 +81,7 @@ export type CreateSingleDateFileWithFolderFn = (
 	timeRange?: PlannerTimeRange | null,
 	recurrence?: RecurrenceFormValue | null,
 	colorId?: string,
+	completed?: boolean,
 ) => Promise<TFile>;
 
 export type CreateRangeFileWithFolderFn = (
@@ -92,6 +93,7 @@ export type CreateRangeFileWithFolderFn = (
 	timeRange?: PlannerTimeRange | null,
 	recurrence?: RecurrenceFormValue | null,
 	colorId?: string,
+	completed?: boolean,
 ) => Promise<TFile>;
 
 function formatHolidayDate(dateStr: string): string {
@@ -254,7 +256,7 @@ export class CreateFileModal extends Modal {
 	private endDateInput!: HTMLInputElement;
 	private filenameInput!: HTMLInputElement;
 	private colorField!: PlannerColorField;
-	private todoCheckbox!: HTMLInputElement;
+	private todoFields!: PlannerTodoFields;
 	private allDayCheckbox!: HTMLInputElement;
 	private startTimeInput!: HTMLInputElement;
 	private endTimeInput!: HTMLInputElement;
@@ -432,9 +434,9 @@ export class CreateFileModal extends Modal {
 
 		this.colorField = new PlannerColorField(form, this.app, undefined, () => this.updateCreateState());
 
-		this.todoCheckbox = createPlannerCheckboxField(form, {
-			label: t("modal.todoFile"), inputClass: "yearly-planner-todo-checkbox",
-		}).input;
+		this.todoFields = new PlannerTodoFields(form, {
+			onChange: () => this.updateCreateState(),
+		});
 		const schedule = new PlannerScheduleFields(form, {
 			startTime: this.options.defaultStartTime, endTime: this.options.defaultEndTime,
 			onChange: () => this.updateCreateState(),
@@ -777,7 +779,7 @@ export class CreateFileModal extends Modal {
 		try {
 			if (this.mode === "single") {
 				const { color, colorId } = this.colorField.getValues();
-				const todo = this.todoCheckbox.checked;
+				const { todo, completed } = this.todoFields.getValues();
 				const notifyMinutes = parseTimeValueToNotifyMinutes(
 					this.notifyTimeInput.value,
 				);
@@ -790,6 +792,7 @@ export class CreateFileModal extends Modal {
 					this.getTimeRangeValue(),
 					this.getRecurrenceValue(),
 					colorId,
+					completed,
 				);
 				this.options.onCreated();
 				this.close();
@@ -797,7 +800,7 @@ export class CreateFileModal extends Modal {
 			} else {
 				if (!filename) return;
 				const { color, colorId } = this.colorField.getValues();
-				const todo = this.todoCheckbox.checked;
+				const { todo, completed } = this.todoFields.getValues();
 				const notifyMinutes = parseTimeValueToNotifyMinutes(
 					this.notifyTimeInput.value,
 				);
@@ -810,6 +813,7 @@ export class CreateFileModal extends Modal {
 					this.getTimeRangeValue(),
 					this.getRecurrenceValue(),
 					colorId,
+					completed,
 				);
 				this.options.onCreated();
 				this.close();
@@ -879,13 +883,11 @@ export class FileOptionsModal extends Modal {
 	private singleModeBtn!: HTMLButtonElement;
 	private rangeModeBtn!: HTMLButtonElement;
 	private colorField!: PlannerColorField;
-	private todoCheckbox!: HTMLInputElement;
+	private todoFields!: PlannerTodoFields;
 	private allDayCheckbox!: HTMLInputElement;
 	private startTimeInput!: HTMLInputElement;
 	private endTimeInput!: HTMLInputElement;
 	private notifyTimeInput!: HTMLInputElement;
-	private completedCheckbox!: HTMLInputElement;
-	private completedRow!: HTMLElement;
 	private sourceRepeatCheckbox?: HTMLInputElement;
 	private sourceRecurrenceCalendarSelect?: HTMLSelectElement;
 	private sourceRecurrenceFrequencySelect?: HTMLSelectElement;
@@ -1026,18 +1028,11 @@ export class FileOptionsModal extends Modal {
 
 		this.colorField = new PlannerColorField(form, this.app, this.file, () => this.updateFileOptionsState());
 
-		this.todoCheckbox = createPlannerCheckboxField(form, {
-			label: t("modal.todoFile"), inputClass: "yearly-planner-todo-checkbox",
-			checked: isTodoFile(this.app, this.file),
-		}).input;
-		this.todoCheckbox.onchange = () => this.updateCompletedRowVisibility();
-		const completed = createPlannerCheckboxField(form, {
-			label: t("modal.completed"), inputClass: "yearly-planner-completed-checkbox",
-			rowClass: "yearly-planner-completed-row", checked: isTodoCompleted(this.app, this.file),
+		this.todoFields = new PlannerTodoFields(form, {
+			todo: isTodoFile(this.app, this.file),
+			completed: isTodoCompleted(this.app, this.file),
+			onChange: () => this.updateFileOptionsState(),
 		});
-		this.completedRow = completed.row;
-		this.completedCheckbox = completed.input;
-		this.updateCompletedRowVisibility();
 
 		const existingTimeRange = getPlannerTimeRange(this.app, this.file);
 		const schedule = new PlannerScheduleFields(form, {
@@ -1202,9 +1197,6 @@ export class FileOptionsModal extends Modal {
 	}
 
 
-	private updateCompletedRowVisibility(): void {
-		this.completedRow.toggleClass("is-hidden", !this.todoCheckbox.checked);
-	}
 
 	private createFileOptionsRecurrenceSection(form: HTMLElement): void {
 		const role = getRecurrenceRole(this.app, this.file);
@@ -1502,8 +1494,7 @@ export class FileOptionsModal extends Modal {
 			);
 			this.file = fileToUpdate;
 			const { color, colorId, inherit } = this.colorField.getValues();
-			const todo = this.todoCheckbox.checked;
-			const completed = this.completedCheckbox.checked;
+			const { todo, completed } = this.todoFields.getValues();
 			await updateFileColor(this.app, fileToUpdate, color, colorId, inherit);
 			await updateFileTodoStatus(this.app, fileToUpdate, todo, completed);
 			await updateFileNotifyMinutes(

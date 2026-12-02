@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import { load } from "js-yaml";
 
 // eslint-disable-next-line obsidianmd/no-global-this -- This Node test installs the browser host required by plugin utilities.
 global.window = { document: {createEl:() => ({style:{color:""}})} };
@@ -174,6 +175,25 @@ assert.equal(api.modals.length, choicesBefore + 1);
 assert.equal(ambiguousVault.files.has("Planner/2026-03-04.md"), false, "ambiguity must not create a duplicate representative");
 api.configureDateFormats(config());
 
+// Creation honors the selected completion state without changing legacy defaults.
+const completionVault = fakeApp();
+for (const [create, datePrefix] of [
+	[api.createSingleDateFile, "2026-12-02"],
+	[api.createRangeFile, "2026-12-02--2026-12-03"],
+]) {
+	for (const [suffix, todo, completed, expected] of [
+		["completed", true, true, true],
+		["default", true, undefined, false],
+		["not-todo", false, true, undefined],
+	]) {
+		const created = await create(completionVault.app, "Planner", `${datePrefix}-${suffix}`, undefined, todo, null, null, null, undefined, completed);
+		const content = completionVault.contents.get(created.path);
+		const frontmatter = load(content.match(/^---\n([\s\S]*?)^---(?:\n|$)/m)?.[1] ?? "") ?? {};
+		assert.equal(frontmatter.todo, todo ? true : undefined, `${datePrefix}/${suffix}: only tasks receive todo metadata`);
+		assert.equal(frontmatter.completed, expected, `${datePrefix}/${suffix}: completion respects selection and requires a task`);
+	}
+}
+
 const recurrence = fakeApp();
 await recurrence.app.vault.createFolder("Planner");
 const source = await recurrence.app.vault.create("Planner/2026-M10-13-Repeat.md", "# Repeat");
@@ -280,4 +300,4 @@ assert.equal(api.notices.length, noticeCount + 1, "the same reminder fires once"
 cleanups.forEach((cleanup) => cleanup());
 // eslint-disable-next-line obsidianmd/no-global-this -- Restore the Node test host's original clock.
 global.Date = NativeDate;
-console.log("Date format regressions passed: strict parsing, legacy paths, representative reuse, moves, copies, recurrence, reminders, and 5,000-file snapshot caching.");
+console.log("Date format regressions passed: strict parsing, legacy paths, representative reuse, moves, copies, creation completion, recurrence, reminders, and 5,000-file snapshot caching.");

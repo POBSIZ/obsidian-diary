@@ -1204,6 +1204,7 @@ export class DailyPlannerView extends ItemView {
 				plannerTimeRange,
 				recurrence,
 				colorId,
+				completed,
 			) =>
 				createSingleDateFileOp(
 					this.app,
@@ -1215,6 +1216,7 @@ export class DailyPlannerView extends ItemView {
 					plannerTimeRange,
 					recurrence,
 					colorId,
+					completed,
 				),
 			createRangeFile: (
 				folder,
@@ -1225,6 +1227,7 @@ export class DailyPlannerView extends ItemView {
 				plannerTimeRange,
 				recurrence,
 				colorId,
+				completed,
 			) =>
 				createRangeFileOp(
 					this.app,
@@ -1236,6 +1239,7 @@ export class DailyPlannerView extends ItemView {
 					plannerTimeRange,
 					recurrence,
 					colorId,
+					completed,
 				),
 			onCreated: () => this.render(),
 			openCreatedFile: (file) => this.plugin.openPlannerFile(this.leaf, file),

@@ -1,6 +1,6 @@
 import { App, parseYaml, stringifyYaml, TFile } from "obsidian";
 import { t } from "../i18n";
-import { createPlannerForm, createPlannerInputField, createPlannerCheckboxField, createPlannerEditorField, PlannerScheduleFields } from "../ui/planner-form-fields";
+import { createPlannerForm, createPlannerInputField, createPlannerCheckboxField, createPlannerEditorField, PlannerScheduleFields, PlannerTodoFields } from "../ui/planner-form-fields";
 import { PlannerColorField } from "../ui/planner-color-field";
 import { isPlannerNoteManagedProperty, type PlannerNoteDraft } from "../utils/planner-note-draft";
 import { isValidDateString } from "../utils/recurrence/date";
@@ -31,7 +31,7 @@ export class PlannerNoteFields<TDraft extends PlannerNoteDraft> {
 	private readonly allDay: HTMLInputElement;
 	private readonly startTime: HTMLInputElement;
 	private readonly endTime: HTMLInputElement;
-	private readonly todo: HTMLInputElement;
+	private readonly todo: PlannerTodoFields;
 	private readonly notify: HTMLInputElement;
 	private readonly color: PlannerColorField;
 	private readonly properties: HTMLTextAreaElement;
@@ -54,9 +54,9 @@ export class PlannerNoteFields<TDraft extends PlannerNoteDraft> {
 		this.color = new PlannerColorField(form, app, undefined, onChange, source ? { inheritFrom: source } : {
 			initialSelection: typeof fm.diary_color_id === "string" ? { mode: "palette", id: fm.diary_color_id, color: color ?? "" } : color ? { mode: "fixed", color } : { mode: "theme" },
 		});
-		this.todo = createPlannerCheckboxField(form, {
-			label: t("modal.todoFile"), inputClass: "yearly-planner-todo-checkbox", checked: fm.todo === true || fm.todo === "true",
-		}).input;
+		this.todo = new PlannerTodoFields(form, {
+			todo: fm.todo === true || fm.todo === "true", completed: fm.completed === true || fm.completed === "true",
+		});
 		const schedule = new PlannerScheduleFields(form, {
 			startTime: timeValue(fm.start_time), endTime: timeValue(fm.end_time),
 			allDay: fm.all_day === true || fm.all_day === "true" || !(fm.start_time || fm.end_time),
@@ -115,7 +115,7 @@ export class PlannerNoteFields<TDraft extends PlannerNoteDraft> {
 		const frontmatter: Record<string, unknown> = {
 			...Object.fromEntries(Object.entries(this.draft.frontmatter).filter(([key]) => isPlannerNoteManagedProperty(key))),
 			...this.readProperties(),
-			todo: this.todo.checked,
+			...this.todo.getValues(),
 			all_day: this.allDay.checked,
 		};
 		for (const key of ["start_time", "end_time", "notify_minutes", "color", "diary_color_id"]) delete frontmatter[key];

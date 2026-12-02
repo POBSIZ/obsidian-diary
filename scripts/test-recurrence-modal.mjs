@@ -328,6 +328,42 @@ function externalFixture(overrides = {}) {
 	assert.ok(host.modal instanceof api.PlannerNoteCreationModal, "the recurrence adapter delegates its lifecycle to the shared modal");
 }
 
+for (const source of ["recurrence", "external"]) {
+	for (const selection of ["default", "completed", "turned-off", "restored"]) {
+		const host = source === "recurrence" ? fixture() : externalFixture();
+		const editor = source === "recurrence" ? (await host.open(), host) : await host.openEditor();
+		const todo = editor.field("modal.todoFile");
+		const completed = editor.field("modal.completed");
+		const completedRow = completed.parent.parent;
+		assert.equal(completed.checked, false, "creation starts with no completed selection");
+		assert.equal(completedRow.classes.has("yearly-planner-completed-row"), true, "creation uses the shared File options completed row");
+		assert.equal(completedRow.classes.has("is-hidden"), !todo.checked, "completion is shown only for to-do notes");
+		if (selection !== "default") {
+			todo.checked = true;
+			todo.dispatch("change");
+			assert.equal(completedRow.classes.has("is-hidden"), false);
+			completed.checked = true;
+			completed.dispatch("change");
+			if (selection === "turned-off" || selection === "restored") {
+				todo.checked = false;
+				todo.dispatch("change");
+				assert.equal(completedRow.classes.has("is-hidden"), true);
+				assert.equal(completed.checked, true, "temporarily hiding completion preserves its checkbox state");
+				if (selection === "restored") {
+					todo.checked = true;
+					todo.dispatch("change");
+					assert.equal(completedRow.classes.has("is-hidden"), false);
+					assert.equal(completed.checked, true, "selecting to-do again restores the reviewed completion state");
+				}
+			}
+		}
+		await editor.button("plannerNote.createAction").click();
+		const sent = (source === "recurrence" ? api.calls : api.externalCalls).creations[0].draft.frontmatter;
+		assert.equal(sent.todo, selection === "default" ? source === "recurrence" : selection !== "turned-off");
+		assert.equal(sent.completed, selection === "completed" || selection === "restored", "only the explicit visible to-do completion selection reaches creation");
+	}
+}
+
 {
 	const host = externalFixture();
 	const original = structuredClone(host.event);

@@ -127,7 +127,7 @@ function applyOccurrenceIdentity(fields: Record<string, unknown>, source: Recurr
 		recurrence_id: source.id, recurrence_role: "occurrence", recurrence_source_path: source.file.path,
 		recurrence_occurrence_date: draft.occurrenceDate, recurrence_calendar: source.calendar,
 		recurrence_rule: source.rule, recurrence_anchor_date: source.anchorDate,
-		title: draft.title, completed: false,
+		title: draft.title,
 	});
 	delete fields.date_start;
 	delete fields.date_end;

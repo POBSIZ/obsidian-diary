@@ -100,7 +100,7 @@ function applyExternalIdentity(fields: Record<string, unknown>, event: ExternalC
 	Object.assign(fields, {
 		diary_external_calendar: event.calendarId, diary_external_event_uid: event.uid,
 		diary_external_event_instance: event.instanceId, diary_external_event_source: getExternalEventLinkKey(event),
-		diary_external_event_linked_at: new Date().toISOString(), title: draft.title, completed: false,
+		diary_external_event_linked_at: new Date().toISOString(), title: draft.title,
 	});
 	delete fields.date_start;
 	delete fields.date_end;

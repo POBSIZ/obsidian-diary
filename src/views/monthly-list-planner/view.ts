@@ -611,6 +611,7 @@ export class MonthlyListPlannerView extends ItemView {
 				timeRange,
 				recurrence,
 				colorId,
+				completed,
 			) =>
 				createSingleDateFileOp(
 					this.app,
@@ -622,6 +623,7 @@ export class MonthlyListPlannerView extends ItemView {
 					timeRange,
 					recurrence,
 					colorId,
+					completed,
 				),
 			createRangeFile: (
 				folder,
@@ -632,6 +634,7 @@ export class MonthlyListPlannerView extends ItemView {
 				timeRange,
 				recurrence,
 				colorId,
+				completed,
 			) =>
 				createRangeFileOp(
 					this.app,
@@ -643,6 +646,7 @@ export class MonthlyListPlannerView extends ItemView {
 					timeRange,
 					recurrence,
 					colorId,
+					completed,
 				),
 			onCreated: () => this.render(),
 			openCreatedFile: (file) =>

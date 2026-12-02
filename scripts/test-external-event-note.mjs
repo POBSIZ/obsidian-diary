@@ -61,6 +61,7 @@ assert.equal(draft.frontmatter.start_time, "08:40");
 assert.equal(draft.frontmatter.end_time, "10:10");
 assert.equal(draft.frontmatter.color, event.color);
 assert.equal(draft.frontmatter.diary_color_inherit, undefined, "external colors are fixed snapshots");
+assert.equal(draft.frontmatter.completed, false, "external event copies begin incomplete");
 assert.equal(draft.sourceKey, "travel|flight-LJ731|2026-11-10T23:40:00.000Z");
 assert.match(draft.body, /# Flight LJ731/);
 assert.match(draft.body, /Source calendar: Travel/);
@@ -94,7 +95,7 @@ assert.equal(fields.recurrence_role, undefined);
 assert.equal(fields.position, undefined);
 assert.equal(fields.date_start, "2026-11-12");
 assert.equal(fields.date_end, "2026-11-13");
-assert.equal(fields.completed, false);
+assert.equal(fields.completed, false, "a completed selection is normalized off when the draft is not a to-do");
 assert.equal(fields.start_time, "09:00");
 assert.equal(fields.notify_minutes, 0, "midnight reminders survive normalization");
 assert.deepEqual(fields.custom, draft.frontmatter.custom, "nested custom YAML round trips");
@@ -105,6 +106,18 @@ const original = h.contents.get(created.path);
 assert.equal(await api.createExternalEventNote({ ...args(h), draft: { ...draft, title: "Another title", startDate: "2027-01-01", endDate: "2027-01-01", body: "Do not overwrite" } }), created);
 assert.equal(h.contents.get(created.path), original, "repeated creation reopens the linked note without overwriting it");
 assert.equal(h.writes(), 1);
+
+for (const [todo, completed, expected] of [
+	[true, true, true], [true, false, false], [false, true, false], [false, false, false],
+	[undefined, true, false], ["true", true, false], [true, "true", false],
+]) {
+	const selected = host();
+	const selectedDraft = await api.prepareExternalEventNote(args(selected));
+	selectedDraft.frontmatter.todo = todo;
+	selectedDraft.frontmatter.completed = completed;
+	const selectedFile = await api.createExternalEventNote({ ...args(selected), draft: selectedDraft });
+	assert.equal(frontmatter(selected, selectedFile).completed, expected, "external notes save completion only for a selected to-do and boolean completed selection");
+}
 
 const moved = host();
 const existing = moved.add("Other/2026-12-20-Renamed.md", { diary_external_event_source: draft.sourceKey }, "Existing local edits");
@@ -127,6 +140,7 @@ const collision = host();
 const unrelated = collision.add("Planner/2026-11-11-Flight LJ731.md", {}, "Unrelated content");
 const imported = await api.createExternalEventFile(collision.app, "Planner", event, "Travel", "en");
 assert.equal(imported.path, "Planner/2026-11-11-Flight LJ731-2.md");
+assert.equal(frontmatter(collision, imported).completed, false, "direct imports retain the incomplete default");
 assert.ok(collision.contents.get(unrelated.path).endsWith("Unrelated content"));
 const race = host();
 const [raceA, raceB] = await Promise.all([
