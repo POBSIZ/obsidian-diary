@@ -241,6 +241,9 @@ export class YearlyPlannerView
 
 	private toggleMonthCellWidth(month: number): void {
 		if (month < 1 || month > 12) return;
+		const { contentEl } = this;
+		const selector = `.yearly-planner-month-header[data-month="${month}"] .yearly-planner-month-width-btn`;
+		const restoreFocus = contentEl.ownerDocument.activeElement === contentEl.querySelector(selector);
 		if (this.monthCellWidths.has(month)) {
 			this.monthCellWidths.delete(month);
 		} else {
@@ -248,6 +251,9 @@ export class YearlyPlannerView
 		}
 		this.persistMonthCellWidths();
 		this.render();
+		if (restoreFocus) {
+			contentEl.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true });
+		}
 	}
 
 	private getBaseMonthCellWidthRem(): number {

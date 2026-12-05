@@ -9,7 +9,7 @@ Documentation complète : [English](https://github.com/POBSIZ/obsidian-diary/blo
 | Élément | Valeur |
 | --- | --- |
 | ID du plugin | `diary` |
-| Version actuelle | `1.28.0` |
+| Version actuelle | `1.29.0` |
 | Version minimale d’Obsidian | `1.7.2` |
 | Plateformes | Bureau / mobile (`isDesktopOnly: false`) |
 | Langue par défaut | `en` |
@@ -17,6 +17,7 @@ Documentation complète : [English](https://github.com/POBSIZ/obsidian-diary/blo
 
 ## Nouveautés
 
+- `1.29.0`: Place les commandes de largeur des mois du planificateur annuel à côté des noms des mois sur mobile et dans les vues compactes, et améliore le focus clavier et l’accessibilité de l’état déplié.
 - `1.28.0`: Ajoute l’option Terminé à la création de notes de tâches, y compris pour les événements récurrents et les calendriers externes. Les nouvelles notes restent non terminées par défaut.
 - `1.27.0`: Permet de modifier les notes issues d’événements récurrents ou de calendriers externes avant leur création, avec les mêmes champs que les options de fichier. Les notes récurrentes copient le contenu et les propriétés personnalisées de la source.
 - `1.26.2`: Supprime une assertion TypeScript inutile signalée par la revue du code de Community ; le comportement à l’exécution reste inchangé.

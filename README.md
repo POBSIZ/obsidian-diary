@@ -13,7 +13,7 @@ Diary는 Obsidian 볼트의 일반 Markdown 노트를 연간·월간·일간·3�
 | Item | Value |
 | --- | --- |
 | Plugin ID | `diary` |
-| Version | `1.28.0` |
+| Version | `1.29.0` |
 | Minimum Obsidian version | `1.7.2` |
 | Platforms | Desktop and mobile (`isDesktopOnly: false`) |
 | Default language | `en` |
@@ -21,6 +21,7 @@ Diary는 Obsidian 볼트의 일반 Markdown 노트를 연간·월간·일간·3�
 
 ## What's new
 
+- `1.29.0`: Places yearly planner month-width controls beside month labels on mobile and compact layouts, and improves keyboard focus and expanded-state accessibility. [Release verification](docs/releases/1.29.0.md).
 - `1.28.0`: Adds a Completed option when creating to-do notes, including recurring occurrences and external calendar events. New notes remain incomplete by default. [Release verification](docs/releases/1.28.0.md).
 - `1.27.0`: Adds editable note creation for recurring and external calendar events, using the same form controls as File options. Recurring notes copy the source content and custom properties. [Release verification](docs/releases/1.27.0.md).
 - `1.26.2`: Removes an unnecessary TypeScript assertion reported by Community source review; runtime behavior is unchanged.

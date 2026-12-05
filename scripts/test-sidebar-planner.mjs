@@ -5,7 +5,7 @@ import { build } from "esbuild";
 // Exercise the real plugin methods without starting Obsidian or touching a vault.
 const result = await build({
 	stdin: {
-		contents: 'export { default as Diary } from "./src/main.ts"; export * from "./src/constants.ts"; export * from "./src/utils/sidebar-planner.ts"; export { DEFAULT_SETTINGS, DiaryObsidianSettingTab } from "./src/settings.ts";',
+		contents: 'export { default as Diary } from "./src/main.ts"; export * from "./src/constants.ts"; export * from "./src/utils/sidebar-planner.ts"; export { createMonthHeaderCell } from "./src/views/yearly-planner/render.ts"; export { YearlyPlannerView } from "./src/views/yearly-planner/view.ts"; export { DEFAULT_SETTINGS, DiaryObsidianSettingTab } from "./src/settings.ts";',
 		resolveDir: process.cwd(), loader: "ts",
 	},
 	bundle: true, write: false, format: "cjs", platform: "node",
@@ -195,3 +195,70 @@ assert.deepEqual(types.getSidebarPlannerViewState("threeDay", { year: 2028, mont
 }
 
 console.log("Sidebar planner regressions passed (five defaults, settings updates, restored views, date clamping, root isolation).");
+
+// Month-header controls keep month navigation separate from width toggling.
+class HeaderElement {
+	constructor(tag, options = {}) {
+		this.tag = tag;
+		this.children = [];
+		this.dataset = {};
+		this.style = {};
+		this.attributes = { ...options.attr };
+		this.text = options.text;
+		this.classes = (options.cls ?? "").split(" ");
+		this.classList = { contains: (name) => this.classes.includes(name) };
+		this.listeners = {};
+	}
+	createEl(tag, options) {
+		const child = new HeaderElement(tag, options);
+		this.children.push(child);
+		return child;
+	}
+	createDiv(options) { return this.createEl("div", options); }
+	createSpan(options) { return this.createEl("span", options); }
+	setAttribute(name, value) { this.attributes[name] = value; }
+	addEventListener(name, callback) { this.listeners[name] = callback; }
+}
+for (const expanded of [false, true]) {
+	const actions = [];
+	const header = types.createMonthHeaderCell(new HeaderElement("tr"), 12, "12월", {
+		isExpanded: expanded,
+		onOpenMonth: (month) => actions.push(["open", month]),
+		onToggleWidth: (month) => actions.push(["toggle", month]),
+	});
+	const [label, controls] = header.children[0].children;
+	const button = controls.children[0];
+	assert.equal(button.tag, "button");
+	assert.equal(button.attributes.type, "button");
+	assert.equal(button.attributes["aria-expanded"], String(expanded));
+	assert.ok(button.ariaLabel);
+	assert.equal(label.text, "12월");
+	const event = { stopped: false, prevented: false,
+		stopPropagation() { this.stopped = true; }, preventDefault() { this.prevented = true; } };
+	button.onclick(event);
+	assert.deepEqual(actions, [["toggle", 12]]);
+	assert.equal(event.stopped, true);
+	assert.equal(event.prevented, true);
+	label.listeners.click(event);
+	assert.deepEqual(actions, [["toggle", 12], ["open", 12]]);
+}
+for (const focused of [false, true]) {
+	const oldButton = {};
+	let focusCount = 0;
+	let rendered = false;
+	const view = {
+		monthCellWidths: new Map(),
+		contentEl: {
+			ownerDocument: { activeElement: focused ? oldButton : {} },
+			querySelector: () => rendered ? { focus: () => focusCount++ } : oldButton,
+		},
+		persistMonthCellWidths() {},
+		render() { rendered = true; },
+	};
+	types.YearlyPlannerView.prototype.toggleMonthCellWidth.call(view, 12);
+	assert.equal(view.monthCellWidths.has(12), true);
+	assert.equal(focusCount, focused ? 1 : 0);
+	types.YearlyPlannerView.prototype.toggleMonthCellWidth.call(view, 12);
+	assert.equal(view.monthCellWidths.has(12), false);
+}
+console.log("Yearly month controls passed (expanded state, separate actions, propagation, focus restoration).");

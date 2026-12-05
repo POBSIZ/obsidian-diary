@@ -9,7 +9,7 @@ Vollständige Dokumentation: [English](https://github.com/POBSIZ/obsidian-diary/
 | Eintrag | Wert |
 | --- | --- |
 | Plugin-ID | `diary` |
-| Aktuelle Version | `1.28.0` |
+| Aktuelle Version | `1.29.0` |
 | Minimale Obsidian-Version | `1.7.2` |
 | Plattformen | Desktop / Mobil (`isDesktopOnly: false`) |
 | Standardsprache | `en` |
@@ -17,6 +17,7 @@ Vollständige Dokumentation: [English](https://github.com/POBSIZ/obsidian-diary/
 
 ## Änderungen
 
+- `1.29.0`: Platziert die Schaltflächen für die Monatsspaltenbreite im Jahresplaner auf mobilen und schmalen Ansichten neben den Monatsnamen und verbessert den Tastaturfokus sowie die Kennzeichnung des erweiterten Zustands.
 - `1.28.0`: Neue Aufgabennotizen können bereits beim Erstellen als erledigt markiert werden, auch bei wiederkehrenden und externen Kalenderereignissen. Standardmäßig bleiben sie unerledigt.
 - `1.27.0`: Notizen aus wiederkehrenden und externen Kalenderereignissen lassen sich vor dem Erstellen bearbeiten. Das Formular verwendet dieselben Eingabefelder wie die Dateioptionen; wiederkehrende Notizen übernehmen Inhalt und eigene Eigenschaften der Quelle.
 - `1.26.2`: Entfernt eine unnötige TypeScript-Typzusicherung aus der Community-Quellcodeprüfung; das Laufzeitverhalten bleibt unverändert.

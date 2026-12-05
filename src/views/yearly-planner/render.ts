@@ -190,13 +190,14 @@ export function createMonthHeaderCell(
 		cls: "yearly-planner-month-width-controls",
 	});
 	const expanded = options.isExpanded ?? false;
-	createMonthWidthButton(controls, {
+	const toggle = createMonthWidthButton(controls, {
 		icon: expanded ? "minimize-2" : "maximize-2",
 		label: expanded
 			? t("header.collapseMonthCellWidth", { month: label })
 			: t("header.expandMonthCellWidth", { month: label }),
 		onClick: () => options.onToggleWidth?.(month),
 	});
+	toggle.setAttribute("aria-expanded", String(expanded));
 
 	return th;
 }
